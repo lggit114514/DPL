@@ -55,5 +55,6 @@ DPL 是一个基于 .NET 8 和 Avalonia UI 开发的轻量级、跨平台 Minecr
 3. 赋予程序执行权限并启动
    chmod +x DPL
    ./DPL
-   <img width="1240" height="840" alt="{239B41BC-1F71-4A86-A23D-F3A0C580E853}" src="https://github.com/user-attachments/assets/622672b5-5be4-42d0-8590-b1a1deb68ccc" />
-   启动器主界面截图
+<img width="1240" height="840" alt="{F43A15B5-70BF-4E6F-9ADD-CC4C30667A2D}" src="https://github.com/user-attachments/assets/73230c0a-2f9c-466f-93e6-4a6316d8ea47" />
+
+   启动器主界面展示图
