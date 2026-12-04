@@ -35,6 +35,27 @@ public static class SystemIntegration
     }
 
     /// <summary>
+    /// 使用系统默认程序打开指定文件（例如 latest.log / crash report）。
+    /// </summary>
+    /// <param name="path">文件绝对路径。</param>
+    /// <returns>是否成功发起打开请求。</returns>
+    public static bool OpenFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                return false;
+
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 使用系统默认浏览器打开网址。
     /// </summary>
     /// <param name="url">需要打开的网址。</param>

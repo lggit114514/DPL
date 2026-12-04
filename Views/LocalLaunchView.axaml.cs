@@ -1,4 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using DPL.ViewModels;
 
 namespace DPL.Views;
@@ -11,7 +15,14 @@ public partial class LocalLaunchView : UserControl
     /// <summary>
     /// 初始化视图。
     /// </summary>
-    public LocalLaunchView() => InitializeComponent();
+    public LocalLaunchView()
+    {
+        InitializeComponent();
+
+        // 皮肤是像素画：对头像控件强制最近邻采样，放大到 154x154 时边缘保持锐利的方块，
+        // 不会被默认的双线性插值糊成一片。
+        RenderOptions.SetBitmapInterpolationMode(AccountAvatarImage, BitmapInterpolationMode.None);
+    }
 
     /// <summary>
     /// 收藏 / 全部两个列表共用同一个选中项。这里只处理“新选中”的条目，
@@ -27,5 +38,24 @@ public partial class LocalLaunchView : UserControl
 
         if (e.AddedItems[0] is VersionItemViewModel item)
             viewModel.SelectedLocalVersion = item;
+    }
+
+    /// <summary>离线名字输入框按回车提交。</summary>
+    private void OnOfflineNameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        if (DataContext is MainWindowViewModel viewModel)
+            viewModel.CommitOfflineName();
+
+        e.Handled = true;
+    }
+
+    /// <summary>离线名字输入框失去焦点时提交。</summary>
+    private void OnOfflineNameLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+            viewModel.CommitOfflineName();
     }
 }

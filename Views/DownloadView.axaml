@@ -1,35 +1,37 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DPL.Controls"
              xmlns:vm="using:DPL.ViewModels"
              x:Class="DPL.Views.DownloadView"
-             x:DataType="vm:MainWindowViewModel">
+             x:DataType="vm:MainWindowViewModel"
+             controls:EntranceTrigger.Enabled="True">
 
   <Grid RowDefinitions="Auto,Auto,*" Margin="24,14,24,14">
 
     <!-- ==================== 页面标题 ==================== -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,14" Classes="stagger step1">
       <StackPanel Spacing="5">
-        <TextBlock Text="下载游戏" Classes="pageTitle" />
+        <TextBlock Text="{DynamicResource Lang_DownloadView_001}" Classes="pageTitle" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="{Binding OnlineCountText}" Classes="secondary" FontSize="12" />
           <TextBlock Text="·" Classes="muted" FontSize="12" />
           <TextBlock Text="{Binding InstallSpeedText}" Classes="accent" FontSize="12"
                      IsVisible="{Binding IsInstalling}" />
-          <TextBlock Text="点击版本卡片即可选择一起安装 Fabric / Forge 等模组加载器" Classes="muted" FontSize="12" />
+          <TextBlock Text="{DynamicResource Lang_DownloadView_002}" Classes="muted" FontSize="12" />
         </StackPanel>
       </StackPanel>
 
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <Button Theme="{StaticResource GhostButtonTheme}" Content="刷新清单"
+        <Button Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_DownloadView_003}"
                 Command="{Binding RefreshOnlineVersionsCommand}" />
-        <Button Theme="{StaticResource GhostButtonTheme}" Content="返回本地"
+        <Button Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_DownloadView_004}"
                 Command="{Binding ShowLocalPageCommand}" />
       </StackPanel>
     </Grid>
 
     <!-- ==================== 搜索与筛选 ==================== -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,190" Margin="0,0,0,14">
-      <TextBox Text="{Binding SearchText}" Watermark="搜索版本号，例如 1.20 或 1.21.4"
+    <Grid Grid.Row="1" ColumnDefinitions="*,190" Margin="0,0,0,14" Classes="stagger step2">
+      <TextBox Text="{Binding SearchText}" Watermark="{DynamicResource Lang_DownloadView_005}"
                VerticalContentAlignment="Center" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding TypeFilters}"
                 SelectedIndex="{Binding SelectedTypeFilterIndex}"
@@ -37,7 +39,7 @@
     </Grid>
 
     <!-- ==================== 版本列表 ==================== -->
-    <Grid Grid.Row="2">
+    <Grid Grid.Row="2" Classes="stagger step3">
       <ListBox ItemsSource="{Binding FilteredOnlineVersions}"
                ItemContainerTheme="{StaticResource VersionListBoxItemTheme}"
                IsVisible="{Binding !IsOnlineListEmpty}"
@@ -48,10 +50,11 @@
               <!-- 左侧信息区：点击即可进入“选择模组加载器并安装”页面 -->
               <Button Theme="{StaticResource CardClickButtonTheme}"
                       Command="{Binding OpenInstallCommand}"
+                      IsEnabled="{Binding IsOpenInstallEnabled}"
                       Grid.Column="0"
                       HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left"
-                      ToolTip.Tip="点击选择模组加载器并安装">
+                      ToolTip.Tip="{DynamicResource Lang_DownloadView_006}">
                 <Grid ColumnDefinitions="Auto,*">
                   <Border Grid.Column="0" Classes="versionBadge"
                           Classes.release="{Binding IsRelease}"
@@ -80,9 +83,9 @@
       <!-- 空状态 -->
       <StackPanel IsVisible="{Binding IsOnlineListEmpty}"
                   VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
-        <TextBlock Text="没有符合条件的版本" FontSize="15" FontWeight="SemiBold"
+        <TextBlock Text="{DynamicResource Lang_DownloadView_007}" FontSize="15" FontWeight="SemiBold"
                    HorizontalAlignment="Center" />
-        <TextBlock Text="可以尝试清空搜索关键字、切换筛选条件，或点击“刷新清单”重新获取"
+        <TextBlock Text="{DynamicResource Lang_DownloadView_008}"
                    Classes="muted" FontSize="11.5" HorizontalAlignment="Center" />
       </StackPanel>
     </Grid>

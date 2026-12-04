@@ -29,6 +29,21 @@ public sealed class FilePickerService : IFilePickerService
     }
 
     /// <inheritdoc />
+    public async Task<string?> PickFileAsync(string title, params string[] patterns)
+    {
+        var files = await _window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = patterns.Length == 0
+                ? null
+                : [new FilePickerFileType("文件") { Patterns = patterns }],
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    /// <inheritdoc />
     public async Task<string?> PickJavaExecutableAsync()
     {
         var files = await _window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

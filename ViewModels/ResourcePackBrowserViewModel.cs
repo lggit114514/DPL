@@ -19,10 +19,11 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     private static readonly TimeSpan PopularCacheDuration = TimeSpan.FromMinutes(10);
 
     /// <summary>带游戏版本过滤却为空时的轻提示。</summary>
-    private const string PopularFallbackNotice = "该版本暂无热门资源包，已为你展示全版本资源包";
+    private static readonly string PopularFallbackNotice = Language.Get("Lang_ResourcePackBrowserViewModel_001");
 
     private readonly Func<ResourcePackTarget?> _targetProvider;
     private readonly Action<string> _logSink;
+    private readonly DownloadManagerService _downloadManager;
 
     /// <summary>热门列表缓存（key = 游戏版本），独立于模组页的热门缓存。</summary>
     private readonly Dictionary<string, PopularCacheEntry> _popularCache =
@@ -47,9 +48,9 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     private int _popularTotal;
     private int _popularServerOffset;
     private double _progressPercent;
-    private string _statusText = "输入关键字搜索资源包（只按游戏版本过滤，与加载器无关）";
+    private string _statusText = Language.Get("Lang_ResourcePackBrowserViewModel_002");
     private string _errorText = string.Empty;
-    private string _targetText = "尚未选择版本";
+    private string _targetText = Language.Get("Lang_ResourcePackBrowserViewModel_003");
     private string _popularError = string.Empty;
     private string _popularNotice = string.Empty;
 
@@ -58,12 +59,15 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     /// </summary>
     /// <param name="targetProvider">获取当前目标实例（游戏版本 + resourcepacks 目录）。</param>
     /// <param name="logSink">日志输出到主界面（启动器日志面板）。</param>
+    /// <param name="downloadManager">全局下载任务管理器；为空时使用应用单例。</param>
     public ResourcePackBrowserViewModel(
         Func<ResourcePackTarget?> targetProvider,
-        Action<string> logSink)
+        Action<string> logSink,
+        DownloadManagerService? downloadManager = null)
     {
         _targetProvider = targetProvider;
         _logSink = logSink;
+        _downloadManager = downloadManager ?? DownloadManagerService.Instance;
 
         SearchCommand = new AsyncRelayCommand(_ => SearchAsync()) { ErrorHandler = ShowError };
         DownloadCommand = new AsyncRelayCommand(_ => DownloadAsync()) { ErrorHandler = ShowError };
@@ -125,7 +129,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     }
 
     /// <summary>结果区标题：热门资源包 / 搜索结果。</summary>
-    public string ResultsTitle => IsPopularMode ? "热门资源包（按下载量）" : "搜索结果";
+    public string ResultsTitle => IsPopularMode ? Language.Get("Lang_ResourcePackBrowserViewModel_004") : Language.Get("Lang_ModBrowserViewModel_006");
 
     /// <summary>是否正在加载热门资源包。</summary>
     public bool IsLoadingPopular
@@ -137,6 +141,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
                 return;
 
             OnPropertyChanged(nameof(IsIdle));
+            OnPropertyChanged(nameof(CanSearch));
             OnPropertyChanged(nameof(ShowPopularEmpty));
         }
     }
@@ -187,7 +192,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     public bool ShowPopularEmpty => IsPopularMode && !HasPopularItems && !IsLoadingPopular && !HasPopularError;
 
     /// <summary>热门列表空状态文案。</summary>
-    public string PopularEmptyText => "该版本暂无热门资源包，可以试试搜索";
+    public string PopularEmptyText => Language.Get("Lang_ResourcePackBrowserViewModel_005");
 
     /// <summary>是否还能加载更多热门资源包。</summary>
     public bool CanLoadMorePopular
@@ -239,7 +244,11 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         private set
         {
             if (SetProperty(ref _isSearching, value))
+            {
                 OnPropertyChanged(nameof(IsIdle));
+                OnPropertyChanged(nameof(CanSearch));
+                OnPropertyChanged(nameof(CanDownload));
+            }
         }
     }
 
@@ -257,12 +266,25 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         private set
         {
             if (SetProperty(ref _isDownloading, value))
+            {
                 OnPropertyChanged(nameof(IsIdle));
+                OnPropertyChanged(nameof(CanDownload));
+            }
         }
     }
 
     /// <summary>当前是否可以发起搜索 / 下载。</summary>
     public bool IsIdle => !IsSearching && !IsDownloading && !IsLoadingPopular;
+
+    /// <summary>
+    /// 搜索按钮是否可用。只取决于搜索本身；下载过程中仍可继续搜索。
+    /// </summary>
+    public bool CanSearch => !IsSearching && !IsLoadingPopular;
+
+    /// <summary>
+    /// 下载按钮是否可用。只取决于下载/搜索本身。
+    /// </summary>
+    public bool CanDownload => !IsDownloading && !IsSearching;
 
     /// <summary>下载进度（0~100）。</summary>
     public double ProgressPercent
@@ -298,11 +320,11 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     public async Task OnShownAsync()
     {
         _target = _targetProvider();
-        TargetText = _target?.DisplayText ?? "尚未选择版本";
+        TargetText = _target?.DisplayText ?? Language.Get("Lang_ResourcePackBrowserViewModel_003");
 
         if (_target is null)
         {
-            StatusText = "请先在「本地启动」页选择一个已安装的版本";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_010");
             return;
         }
 
@@ -321,7 +343,8 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     /// </summary>
     public async Task SearchAsync()
     {
-        if (IsSearching || IsDownloading || IsLoadingPopular)
+        // 下载过程中允许继续搜索；搜索只影响结果列表，不会取消当前下载。
+        if (IsSearching || IsLoadingPopular)
             return;
 
         var target = _targetProvider();
@@ -329,7 +352,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
 
         if (target is null)
         {
-            ShowError(new InvalidOperationException("请先在「本地启动」页选择一个已安装的版本"));
+            ShowError(new InvalidOperationException(Language.Get("Lang_ModBrowserViewModel_010")));
             return;
         }
 
@@ -348,7 +371,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         PopularNotice = string.Empty;
         PopularError = string.Empty;
         ErrorText = string.Empty;
-        StatusText = "正在搜索资源包…";
+        StatusText = Language.Get("Lang_ResourcePackBrowserViewModel_006");
         Results.Clear();
         Versions.Clear();
         SelectedResult = null;
@@ -420,7 +443,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            ErrorText = $"获取版本失败：{ex.Message}";
+            ErrorText = Language.Format("Lang_ModBrowserViewModel_028", ex.Message);
         }
         finally
         {
@@ -441,13 +464,13 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
 
         if (target is null)
         {
-            ShowError(new InvalidOperationException("请先选择一个已安装的版本"));
+            ShowError(new InvalidOperationException(Language.Get("Lang_ModBrowserViewModel_020")));
             return;
         }
 
         if (SelectedResult is null || SelectedVersion is null)
         {
-            ErrorText = "请先搜索并选择一个资源包版本";
+            ErrorText = Language.Get("Lang_ResourcePackBrowserViewModel_007");
             return;
         }
 
@@ -456,31 +479,43 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         ErrorText = string.Empty;
         ProgressPercent = 0;
 
+        var downloadTask = _downloadManager.CreateTask(
+            SelectedVersion.Version.FileName,
+            SelectedVersion.Version.FileSize);
         try
         {
             var progress = new UiProgress<ResourcePackProgress>(info =>
             {
                 ProgressPercent = info.Percent;
                 StatusText = $"{info.Stage}（{info.Percent:0.#}%）";
+                _downloadManager.ReportProgress(
+                    downloadTask, info.Percent, info.DownloadedBytes, info.TotalBytes);
             });
 
             var report = await _installer!
-                .InstallAsync(SelectedVersion.Version, target.ResourcePacksDirectory, progress)
+                .InstallAsync(
+                    SelectedVersion.Version,
+                    target.ResourcePacksDirectory,
+                    progress,
+                    downloadTask.CancellationToken)
                 .ConfigureAwait(true);
 
             ProgressPercent = 100;
             StatusText = report.SkippedFiles.Count > 0
-                ? $"已存在，跳过：{Path.GetFileName(report.SkippedFiles[0])} → {target.ResourcePacksDirectory}"
-                : $"完成：新增 {report.SavedFiles.Count} 个文件 → {target.ResourcePacksDirectory}";
+                ? Language.Format("Lang_ResourcePackBrowserViewModel_014", Path.GetFileName(report.SkippedFiles[0]), target.ResourcePacksDirectory)
+                : Language.Format("Lang_ResourcePackBrowserViewModel_015", report.SavedFiles.Count, target.ResourcePacksDirectory);
 
-            _logSink($"[资源包] " + StatusText);
+            _downloadManager.CompleteTask(downloadTask.TaskId);
+            _logSink(Language.Get("Lang_ResourcePackBrowserViewModel_008") + StatusText);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "已取消下载";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_023");
+            _downloadManager.CancelTask(downloadTask.TaskId);
         }
         catch (Exception ex)
         {
+            _downloadManager.FailTask(downloadTask.TaskId, ex.Message);
             ShowError(ex);
         }
         finally
@@ -505,7 +540,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         if (target is null)
         {
             PopularError = string.Empty;
-            StatusText = "请先在「本地启动」页选择一个已安装的版本";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_010");
             return;
         }
 
@@ -516,7 +551,7 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
             ApplyPopular(cached.Items, cached.TotalHits, cached.UsedGameVersionFilter, cached.RawCount);
             PopularNotice = cached.UsedGameVersionFilter ? string.Empty : PopularFallbackNotice;
             StatusText = HasPopularItems ? BuildPopularStatus() : PopularEmptyText;
-            _logSink($"[资源包] 热门资源包命中缓存（{cacheKey}，{cached.Items.Count} 条）");
+            _logSink(Language.Format("Lang_ResourcePackBrowserViewModel_016", cacheKey, cached.Items.Count));
             return;
         }
 
@@ -549,20 +584,20 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
             CachePopular(cacheKey, page.Items, page.TotalHits, page.UsedGameVersionFilter, page.RawCount);
             StatusText = HasPopularItems ? BuildPopularStatus() : PopularEmptyText;
 
-            _logSink($"[资源包] 热门资源包：{page.Items.Count} 个" +
+            _logSink(Language.Format("Lang_ResourcePackBrowserViewModel_017", page.Items.Count) +
                      $"（{target.GameVersion}，{(page.UsedGameVersionFilter ? "按版本过滤" : "全版本")}）");
         }
         catch (OperationCanceledException)
         {
-            StatusText = "已取消加载热门资源包";
+            StatusText = Language.Get("Lang_ResourcePackBrowserViewModel_009");
         }
         catch (Exception ex)
         {
             // 失败时不保留旧缓存，避免清空搜索框后又拿到过期结果。
             _popularCache.Remove(cacheKey);
-            PopularError = $"热门资源包加载失败：{ex.Message}";
+            PopularError = Language.Format("Lang_ResourcePackBrowserViewModel_018", ex.Message);
             StatusText = PopularError;
-            _logSink("[资源包] " + PopularError);
+            _logSink(Language.Get("Lang_ResourcePackBrowserViewModel_008") + PopularError);
         }
         finally
         {
@@ -604,17 +639,17 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
             _popularTotal = Math.Max(page.TotalHits, _popularServerOffset);
             HasPopularItems = Results.Count > 0;
             CanLoadMorePopular = page.RawCount > 0 && _popularServerOffset < _popularTotal;
-            StatusText = $"热门资源包：已加载 {Results.Count} 个（共 {_popularTotal} 条命中）";
+            StatusText = Language.Format("Lang_ResourcePackBrowserViewModel_019", Results.Count, _popularTotal);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "已取消加载更多";
+            StatusText = Language.Get("Lang_ResourcePackBrowserViewModel_010");
         }
         catch (Exception ex)
         {
-            PopularError = $"加载更多失败：{ex.Message}";
+            PopularError = Language.Format("Lang_ModBrowserViewModel_032", ex.Message);
             StatusText = PopularError;
-            _logSink("[资源包] " + PopularError);
+            _logSink(Language.Get("Lang_ResourcePackBrowserViewModel_008") + PopularError);
         }
         finally
         {
@@ -653,10 +688,10 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     private string BuildPopularStatus()
     {
         var scope = _popularIncludeGameVersion
-            ? _target?.GameVersion ?? "当前版本"
-            : "全版本";
+            ? _target?.GameVersion ?? Language.Get("Lang_ResourcePackBrowserViewModel_011")
+            : Language.Get("Lang_ResourcePackBrowserViewModel_012");
 
-        return $"热门资源包：{Results.Count} 个（{scope} · 按下载量）";
+        return Language.Format("Lang_ResourcePackBrowserViewModel_020", Results.Count, scope);
     }
 
     /// <summary>读取未过期的热门缓存。</summary>
@@ -695,10 +730,10 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
         var config = new ResourcePackConfig();
 
         _source = new ResourcePackSource(config);
-        _source.LogWritten += message => _logSink("[资源包] " + message);
+        _source.LogWritten += message => _logSink(Language.Get("Lang_ResourcePackBrowserViewModel_008") + message);
 
         _installer = new ResourcePackInstallService(config);
-        _installer.LogWritten += message => _logSink("[资源包] " + message);
+        _installer.LogWritten += message => _logSink(Language.Get("Lang_ResourcePackBrowserViewModel_008") + message);
     }
 
     /// <summary>
@@ -707,8 +742,8 @@ public sealed class ResourcePackBrowserViewModel : ViewModelBase
     private void ShowError(Exception ex)
     {
         ErrorText = ex.Message;
-        StatusText = "操作失败，具体原因见上方提示";
-        _logSink("[资源包] 失败：" + ErrorText);
+        StatusText = Language.Get("Lang_ModBrowserViewModel_024");
+        _logSink(Language.Get("Lang_ResourcePackBrowserViewModel_013") + ErrorText);
     }
 
     /// <summary>热门列表缓存条目（按游戏版本，完全独立于模组页）。</summary>

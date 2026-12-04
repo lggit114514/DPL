@@ -106,6 +106,10 @@ public sealed class SettingsService : ISettingsService
             : settings.JavaRuntimeDirectory.Trim().Trim('"');
         settings.VersionsDirectory = settings.VersionsDirectory?.Trim() ?? string.Empty;
         settings.FavoriteVersions ??= new List<string>();
+        settings.OfflineSkinMojangId = settings.OfflineSkinMojangId?.Trim() ?? string.Empty;
+        settings.OfflineSkinCustomPath = settings.OfflineSkinCustomPath?.Trim() ?? string.Empty;
+        if (!Enum.IsDefined(settings.OfflineSkinMode))
+            settings.OfflineSkinMode = OfflineSkinType.Steve;
 
         return settings;
     }
@@ -119,6 +123,9 @@ public sealed class SettingsService : ISettingsService
         GameDirectory = ResolvePortableGameDirectory(),
         VersionsDirectory = string.Empty,
         PlayerName = "Steve",
+        OfflineSkinMode = OfflineSkinType.Steve,
+        OfflineSkinMojangId = string.Empty,
+        OfflineSkinCustomPath = string.Empty,
         JavaPath = string.Empty,
         JavaRuntimeDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

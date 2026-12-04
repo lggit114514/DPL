@@ -27,7 +27,7 @@
     <EnableAvaloniaXamlCompilation>true</EnableAvaloniaXamlCompilation>
     <RootNamespace>DPL</RootNamespace>
     <AssemblyName>DPL</AssemblyName>
-    <Version>1.0.0Plus</Version>
+    <Version>1.0.0+Plus</Version>
     <Authors>DPL</Authors>
     <Product>Diamond Pickaxe Launcher</Product>
     <AssemblyTitle>钻石镐启动器</AssemblyTitle>
@@ -62,6 +62,10 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.3.11" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.11" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.11" />
+    <!-- Material Icons：统一使用现成图标，避免手写 Path 图标 -->
+    <PackageReference Include="Material.Icons.Avalonia" Version="2.3.1" />
+    <!-- LiquidGlassAvaloniaUI：Avalonia 11 兼容的 NuGet 分发（命名空间仍为 LiquidGlassAvaloniaUI） -->
+    <PackageReference Include="LibLiquidGlassAvaloniaUI" Version="1.0.0" />
     <PackageReference Include="Avalonia.Diagnostics" Version="11.3.11" Condition="'$(Configuration)' == 'Debug'" />
     <!-- bezzad/Downloader：成熟的多线程分片下载库（模组 / 资源包文件下载） -->
     <PackageReference Include="Downloader" Version="5.10.1" />
@@ -76,6 +80,26 @@
   <ItemGroup>
     <!-- 图标等静态资源 -->
     <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Terracotta 联机核心：把二进制作为程序集资源嵌入，首次运行时由
+      TerracottaBinaryProvider 解压到 %AppData%\DPL\terracotta\。
+      文件不存在时不报错，运行时会提示用户下载并放到数据目录。
+    -->
+    <EmbeddedResource Include="Resources\Terracotta\terracotta.exe"
+                      Condition="Exists('Resources\Terracotta\terracotta.exe')">
+      <LogicalName>DPL.Resources.Terracotta.terracotta.exe</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Terracotta\terracotta"
+                      Condition="Exists('Resources\Terracotta\terracotta')">
+      <LogicalName>DPL.Resources.Terracotta.terracotta</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Terracotta\VCRUNTIME140.DLL"
+                      Condition="Exists('Resources\Terracotta\VCRUNTIME140.DLL')">
+      <LogicalName>DPL.Resources.Terracotta.VCRUNTIME140.DLL</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

@@ -40,6 +40,9 @@ public static class AppPaths
     /// <summary>当前会话的完整运行日志。</summary>
     public static string LatestLogFile => Path.Combine(LogsDirectory, "latest.log");
 
+    /// <summary>离线皮肤缓存目录（内置皮肤副本、正版皮肤、自定义皮肤）。</summary>
+    public static string OfflineSkinDirectory { get; } = Path.Combine(LocalDirectory, "skins");
+
     /// <summary>
     /// 确保目录存在（失败时忽略，调用方会退化为不落盘）。
     /// </summary>

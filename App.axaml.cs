@@ -33,6 +33,9 @@ public partial class App : Application
             Services.ThemeManager.Apply(settings.Theme);
             var minecraftService = new MinecraftService(settings.GameDirectory);
 
+            // 全局下载任务管理器：整个应用共享同一个 Singleton 实例。
+            var downloadManager = DownloadManagerService.Instance;
+
             // 先创建窗口（作为微软登录对话框的父窗口），再创建需要窗口的服务。
             var window = new MainWindow();
             var loginUi = MicrosoftLoginUiFactory.Create(window);
@@ -40,7 +43,7 @@ public partial class App : Application
             var fabricApiService = new FabricApiService();
 
             var viewModel = new MainWindowViewModel(
-                settingsService, minecraftService, microsoftAuthService, fabricApiService);
+                settingsService, minecraftService, microsoftAuthService, fabricApiService, downloadManager);
             window.DataContext = viewModel;
 
             viewModel.FilePicker = new FilePickerService(window);
@@ -52,6 +55,7 @@ public partial class App : Application
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
             {
+                viewModel.ShutdownMultiplayer();
                 minecraftService.Dispose();
                 microsoftAuthService.Dispose();
                 fabricApiService.Dispose();

@@ -38,6 +38,12 @@ public sealed class AccountProfile
     /// <summary>账号类型的显示文本。</summary>
     public string KindText => Kind == AccountKind.Microsoft ? "正版" : "离线";
 
+    /// <summary>是否为正版账号（切换窗口用于显示“退出登录”按钮）。</summary>
+    public bool IsMicrosoft => Kind == AccountKind.Microsoft;
+
+    /// <summary>是否为离线账号（切换窗口用于显示“删除”按钮）。</summary>
+    public bool IsOffline => Kind == AccountKind.Offline;
+
     /// <summary>下拉框中显示的完整文本，例如 <c>正版 · Notch</c>。</summary>
     public string DisplayName => $"{KindText} · {Name}";
 

@@ -1,0 +1,276 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DPL.ViewModels"
+        xmlns:material="using:Material.Icons.Avalonia"
+        x:Class="DPL.Views.VersionSettingsDialog"
+        x:DataType="vm:VersionSettingsViewModel"
+        Height="690"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+
+  <UserControl.Styles>
+    <Style Selector="Button.vsTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="18,8" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.vsTab.active">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="26,22,26,20">
+
+    <!-- ==================== 标题 ==================== -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+      <StackPanel Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <material:MaterialIcon Kind="Cog" Width="22" Height="22"
+                                 Foreground="{DynamicResource AccentBrush}" />
+          <TextBlock Text="{DynamicResource Lang_LocalLaunchView_001}" FontSize="19" FontWeight="Bold" />
+        </StackPanel>
+        <TextBlock Text="{Binding VersionName}" Classes="secondary" FontSize="12" />
+      </StackPanel>
+
+      <Button Grid.Column="1" Theme="{StaticResource IconButtonTheme}"
+              Command="{Binding CloseCommand}" ToolTip.Tip="{DynamicResource Lang_MainWindow_005}">
+        <material:MaterialIcon Kind="Close" Width="15" Height="15"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+      </Button>
+    </Grid>
+
+    <!-- ==================== Tab ==================== -->
+    <Border Grid.Row="1" Background="{DynamicResource InputBackgroundBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+            CornerRadius="10" Padding="4" HorizontalAlignment="Left"
+            Margin="0,0,0,14">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button Classes="vsTab" Classes.active="{Binding IsGameTab}"
+                Command="{Binding ShowGameTabCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <material:MaterialIcon Kind="GamepadVariant" Width="16" Height="16"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_001}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="vsTab" Classes.active="{Binding IsModsTab}"
+                Command="{Binding ShowModsTabCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <material:MaterialIcon Kind="Puzzle" Width="16" Height="16"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_002}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- ==================== 游戏设置 ==================== -->
+    <ScrollViewer Grid.Row="2" IsVisible="{Binding IsGameTab}"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="14">
+
+        <Border Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="14" Padding="18,16">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_003}" Classes="sectionTitle" />
+              <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_004}" Classes="secondary"
+                         FontSize="11.5" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <WrapPanel ItemWidth="190" ItemHeight="44">
+              <Button Theme="{StaticResource GhostButtonTheme}"
+                      Command="{Binding OpenVersionFolderCommand}"
+                      HorizontalContentAlignment="Left" Margin="0,0,10,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="Folder" Width="16" Height="16"
+                                         Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_005}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Theme="{StaticResource GhostButtonTheme}"
+                      Command="{Binding OpenSavesFolderCommand}"
+                      HorizontalContentAlignment="Left" Margin="0,0,10,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="ContentSave" Width="16" Height="16"
+                                         Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_006}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Theme="{StaticResource GhostButtonTheme}"
+                      Command="{Binding OpenModsFolderCommand}"
+                      HorizontalContentAlignment="Left" Margin="0,0,10,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="Puzzle" Width="16" Height="16"
+                                         Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_007}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Theme="{StaticResource GhostButtonTheme}"
+                      Command="{Binding OpenScreenshotsFolderCommand}"
+                      HorizontalContentAlignment="Left" Margin="0,0,10,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="Camera" Width="16" Height="16"
+                                         Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_008}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="14" Padding="18,16">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{DynamicResource Lang_SettingsView_027}" Classes="sectionTitle" />
+              <TextBlock Grid.Column="1" Text="{Binding MemoryText}" Classes="accent"
+                         FontSize="12" FontWeight="SemiBold" />
+            </Grid>
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_009}"
+                       Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
+            <Slider Minimum="1024" Maximum="16384" TickFrequency="512"
+                    IsSnapToTickEnabled="True"
+                    Value="{Binding MemoryMbSlider, Mode=TwoWay}" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="14" Padding="18,16">
+          <StackPanel Spacing="12">
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_010}" Classes="sectionTitle" />
+            <WrapPanel ItemWidth="190" ItemHeight="44">
+              <Button Theme="{StaticResource GhostButtonTheme}"
+                      Command="{Binding ExportLaunchScriptCommand}"
+                      HorizontalContentAlignment="Left" Margin="0,0,10,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="Export" Width="16" Height="16"
+                                         Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_011}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Theme="{StaticResource GhostButtonTheme}" Classes="danger"
+                      Command="{Binding DeleteVersionCommand}"
+                      HorizontalContentAlignment="Left" Margin="0,0,10,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="Delete" Width="16" Height="16"
+                                         Foreground="{DynamicResource DangerBrush}" />
+                  <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_012}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- ==================== Mod 管理 ==================== -->
+    <Grid Grid.Row="2" IsVisible="{Binding IsModsTab}" RowDefinitions="Auto,Auto,*">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+        <TextBox Text="{Binding SearchText, Mode=TwoWay}"
+                 Watermark="{DynamicResource Lang_VersionSettingsWindow_013}" FontSize="12.5"
+                 VerticalAlignment="Center" />
+        <Button Grid.Column="1" Theme="{StaticResource GhostButtonTheme}"
+                Command="{Binding RefreshModsCommand}" Margin="10,0,0,0"
+                ToolTip.Tip="{DynamicResource Lang_VersionSettingsWindow_014}">
+          <material:MaterialIcon Kind="Refresh" Width="16" Height="16"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Button>
+      </Grid>
+
+      <WrapPanel Grid.Row="1" ItemHeight="38" Margin="0,0,0,10">
+        <Button Theme="{StaticResource GhostButtonTheme}"
+                Command="{Binding OpenModsFolderCommand}"
+                HorizontalContentAlignment="Left" Margin="0,0,8,8">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <material:MaterialIcon Kind="FolderOpen" Width="15" Height="15"
+                                   Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_015}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Theme="{StaticResource GhostButtonTheme}"
+                Command="{Binding InstallModFromFileCommand}"
+                HorizontalContentAlignment="Left" Margin="0,0,8,8">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <material:MaterialIcon Kind="FileImport" Width="15" Height="15"
+                                   Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_016}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Theme="{StaticResource PrimaryButtonTheme}"
+                Command="{Binding DownloadNewModCommand}"
+                HorizontalContentAlignment="Left" Margin="0,0,8,8">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <material:MaterialIcon Kind="Download" Width="15" Height="15"
+                                   Foreground="{DynamicResource AccentForegroundBrush}" />
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_017}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Text="{Binding ModsCountText}" Classes="muted" FontSize="11"
+                   VerticalAlignment="Center" Margin="8,0,0,8" />
+      </WrapPanel>
+
+      <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+              CornerRadius="14" Padding="8">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_018}" Classes="fieldLabel" Margin="8,4,8,8" />
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding FilteredMods}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:VersionModItem">
+                  <Border Background="{DynamicResource InputBackgroundBrush}"
+                          BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                          CornerRadius="9" Padding="12,9" Margin="0,0,0,7">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="12.5"
+                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding FileSizeText}" Classes="muted" FontSize="10" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding StatusText}"
+                                 Classes="accent" FontSize="10"
+                                 VerticalAlignment="Center" Margin="8,0"
+                                 IsVisible="{Binding HasStatusText}" />
+                      <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                    OnContent="{DynamicResource Lang_VersionSettingsWindow_020}"
+                                    OffContent="{DynamicResource Lang_VersionSettingsWindow_021}"
+                                    VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <StackPanel Grid.Row="1" IsVisible="{Binding HasNoMods}"
+                      VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+            <material:MaterialIcon Kind="PuzzleOutline" Width="30" Height="30"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+            <TextBlock Text="{DynamicResource Lang_VersionSettingsWindow_019}" Classes="muted" FontSize="12" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ==================== 底部状态 ==================== -->
+    <Border Grid.Row="3" Background="{DynamicResource CodeBackgroundBrush}"
+            CornerRadius="8" Padding="11,8" Margin="0,14,0,2"
+            IsVisible="{Binding HasStatusText}">
+      <TextBlock Text="{Binding StatusText}" Classes="statusText"
+                 Classes.error="{Binding IsError}" FontSize="10.5"
+                 TextWrapping="Wrap" />
+    </Border>
+  </Grid>
+</UserControl>

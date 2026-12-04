@@ -84,6 +84,17 @@ public interface IMinecraftService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// 构建该版本的 Java 启动命令（不启动进程），用于导出 .bat / .sh 启动脚本。
+    /// </summary>
+    /// <param name="versionName">版本名称。</param>
+    /// <param name="request">启动参数（账号会使用离线会话生成命令）。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    Task<LaunchCommandInfo> BuildLaunchCommandAsync(
+        string versionName,
+        LaunchRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 解析用于启动的 Java 路径：优先使用指定路径，其次使用 CmlLib 管理的运行时，最后扫描本机。
     /// </summary>
     /// <param name="versionName">版本名称。</param>

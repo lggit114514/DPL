@@ -1,0 +1,302 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DPL.Controls"
+             xmlns:vm="using:DPL.ViewModels"
+             x:Class="DPL.Views.MultiplayerView"
+             x:DataType="vm:MultiplayerViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Button.modeTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="22,8" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.modeTab.active">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Border.statusDot">
+      <Setter Property="Width" Value="9" />
+      <Setter Property="Height" Value="9" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="{DynamicResource TextMutedBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.statusDot.success">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Border.statusDot.error">
+      <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.roomCode">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+      <Setter Property="FontSize" Value="32" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24,14,24,14"
+        IsVisible="{Binding IsActive}"
+        controls:EntranceTrigger.Enabled="True">
+
+    <!-- ==================== 标题 ==================== -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,14" Classes="stagger step1">
+      <StackPanel Spacing="5">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="{DynamicResource Lang_MainWindow_007}" Classes="pageTitle" />
+          <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="6"
+                  Padding="8,2" VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource Lang_MultiplayerView_001}" FontSize="10.5"
+                       Foreground="{DynamicResource AccentBrush}" />
+          </Border>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource Lang_MultiplayerView_002}"
+                   Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Button Grid.Column="1" Theme="{StaticResource GhostButtonTheme}"
+              Content="{DynamicResource Lang_MultiplayerView_003}"
+              Command="{Binding RefreshCoreCommand}"
+              IsEnabled="{Binding !IsCoreChecking}"
+              VerticalAlignment="Center" />
+    </Grid>
+
+    <!-- ==================== 主体 ==================== -->
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <Grid ColumnDefinitions="*,330" ColumnSpacing="18">
+
+        <StackPanel Grid.Column="0" Spacing="14">
+
+          <!-- 模式切换 -->
+          <Border Classes="stagger step2" Background="{DynamicResource InputBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                  CornerRadius="11" Padding="4" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button Classes="modeTab" Classes.active="{Binding IsHostMode}"
+                      Content="{DynamicResource Lang_MultiplayerView_004}" Command="{Binding SwitchToHostCommand}"
+                      IsEnabled="{Binding CanSwitchMode}" />
+              <Button Classes="modeTab" Classes.active="{Binding IsGuestMode}"
+                      Content="{DynamicResource Lang_MultiplayerView_005}" Command="{Binding SwitchToGuestCommand}"
+                      IsEnabled="{Binding CanSwitchMode}" />
+            </StackPanel>
+          </Border>
+
+          <!-- 联机核心缺失提示 -->
+          <Border IsVisible="{Binding IsCoreMissing}"
+                  Background="{DynamicResource VersionUnknownBackgroundBrush}"
+                  BorderBrush="{DynamicResource VersionUnknownBorderBrush}"
+                  BorderThickness="1" CornerRadius="12" Padding="16,14">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_006}"
+                         FontWeight="SemiBold" FontSize="13"
+                         Foreground="{DynamicResource WarningBrush}" />
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_007}"
+                         Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Theme="{StaticResource PrimaryButtonTheme}"
+                        Content="{DynamicResource Lang_MultiplayerView_008}" Command="{Binding DownloadCoreCommand}" />
+                <Button Theme="{StaticResource GhostButtonTheme}"
+                        Content="{DynamicResource Lang_MultiplayerView_009}" Command="{Binding RefreshCoreCommand}" />
+              </StackPanel>
+              <TextBlock Text="{Binding CoreStatusText}" Classes="muted"
+                         FontSize="10.5" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <!-- ==================== 创建房间 ==================== -->
+          <Border Classes="stagger step3" IsVisible="{Binding IsHostMode}"
+                  Background="{DynamicResource CardBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                  CornerRadius="14" Padding="20,18">
+            <StackPanel Spacing="16">
+              <StackPanel Spacing="5">
+                <TextBlock Text="{DynamicResource Lang_MultiplayerView_004}" Classes="sectionTitle" />
+                <TextBlock Text="{DynamicResource Lang_MultiplayerView_010}"
+                           Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Theme="{StaticResource PrimaryButtonTheme}"
+                        Content="{DynamicResource Lang_MultiplayerView_004}"
+                        Command="{Binding CreateRoomCommand}"
+                        IsEnabled="{Binding CanCreateRoom}"
+                        Padding="24,9" />
+                <Button Theme="{StaticResource GhostButtonTheme}"
+                        Content="{DynamicResource Lang_MultiplayerView_011}"
+                        Command="{Binding StopCommand}"
+                        IsVisible="{Binding ShowStopButton}"
+                        IsEnabled="{Binding CanStop}" />
+              </StackPanel>
+
+              <Border IsVisible="{Binding HasRoomCode}"
+                      Background="{DynamicResource CodeBackgroundBrush}"
+                      BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                      CornerRadius="12" Padding="18,15">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="7">
+                    <TextBlock Text="{DynamicResource Lang_MultiplayerView_012}" Classes="fieldLabel" />
+                    <TextBlock Text="{Binding RoomCode}" Classes="roomCode"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Theme="{StaticResource GhostButtonTheme}"
+                          Content="{DynamicResource Lang_MultiplayerView_013}" Command="{Binding CopyRoomCodeCommand}"
+                          VerticalAlignment="Center" Margin="14,0,0,0" />
+                </Grid>
+              </Border>
+
+              <Border IsVisible="{Binding IsHostReady}"
+                      Background="{DynamicResource AccentSoftBrush}"
+                      CornerRadius="10" Padding="13,10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Classes="statusDot success" />
+                  <TextBlock Text="{Binding StatusText}" FontSize="12"
+                             Foreground="{DynamicResource AccentBrush}"
+                             FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- ==================== 加入房间 ==================== -->
+          <Border Classes="stagger step4" IsVisible="{Binding IsGuestMode}"
+                  Background="{DynamicResource CardBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                  CornerRadius="14" Padding="20,18">
+            <StackPanel Spacing="16">
+              <StackPanel Spacing="5">
+                <TextBlock Text="{DynamicResource Lang_MultiplayerView_005}" Classes="sectionTitle" />
+                <TextBlock Text="{DynamicResource Lang_MultiplayerView_014}"
+                           Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding RoomCodeInput, Mode=TwoWay}"
+                         Watermark="{DynamicResource Lang_MultiplayerView_015}"
+                         FontFamily="Cascadia Mono, Consolas, Menlo, monospace"
+                         FontSize="13" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Theme="{StaticResource PrimaryButtonTheme}"
+                        Content="{DynamicResource Lang_MultiplayerView_005}" Command="{Binding JoinRoomCommand}"
+                        IsEnabled="{Binding CanJoinRoom}"
+                        Padding="24,9" Margin="10,0,0,0" />
+              </Grid>
+
+              <StackPanel Orientation="Horizontal" Spacing="10"
+                          IsVisible="{Binding ShowStopButton}">
+                <Button Theme="{StaticResource GhostButtonTheme}"
+                        Content="{DynamicResource Lang_MultiplayerView_011}" Command="{Binding StopCommand}"
+                        IsEnabled="{Binding CanStop}" />
+              </StackPanel>
+
+              <Border IsVisible="{Binding HasServerAddress}"
+                      Background="{DynamicResource CodeBackgroundBrush}"
+                      BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                      CornerRadius="12" Padding="16,13">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="5">
+                    <TextBlock Text="{DynamicResource Lang_MultiplayerView_016}" Classes="fieldLabel" />
+                    <TextBlock Text="{Binding ServerAddress}" Classes="roomCode"
+                               FontSize="20" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Theme="{StaticResource GhostButtonTheme}"
+                          Content="{DynamicResource Lang_MultiplayerView_013}" Command="{Binding CopyServerAddressCommand}"
+                          VerticalAlignment="Center" Margin="12,0,0,0" />
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- 联机成功提示 -->
+          <Border IsVisible="{Binding ShowMultiplayerHint}"
+                  Background="{DynamicResource AccentSoftBrush}"
+                  BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                  CornerRadius="12" Padding="16,13">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_017}"
+                         FontSize="13" FontWeight="SemiBold"
+                         Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ServerAddressHint}" IsVisible="{Binding HasServerAddress}"
+                         Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ==================== 右侧状态 ==================== -->
+        <StackPanel Grid.Column="1" Spacing="12">
+
+          <Border Classes="stagger step5" Background="{DynamicResource CardBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                  CornerRadius="14" Padding="16,15">
+            <StackPanel Spacing="11">
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_018}" Classes="sectionTitle" />
+
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Classes="statusDot"
+                        Classes.success="{Binding IsConnected}"
+                        Classes.error="{Binding IsError}" />
+                <TextBlock Text="{Binding StatusText}" FontSize="12.5"
+                           FontWeight="SemiBold" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <TextBlock Text="{Binding StatusDetail}" IsVisible="{Binding HasStatusDetail}"
+                         Classes="muted" FontSize="10.5" TextWrapping="Wrap"
+                         MaxHeight="150" />
+
+              <TextBlock Text="{Binding CopyHint}" Classes="accent" FontSize="11"
+                         IsVisible="{Binding HasCopyHint}" />
+
+              <Border Background="{DynamicResource CodeBackgroundBrush}" CornerRadius="8"
+                      Padding="10,8">
+                <TextBlock Text="{Binding CoreStatusText}" Classes="muted"
+                           FontSize="10" TextWrapping="Wrap" MaxLines="3" />
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="stagger step6" Background="{DynamicResource CardBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                  CornerRadius="14" Padding="16,15">
+            <StackPanel Spacing="9">
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_019}" Classes="sectionTitle" />
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_020}" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_021}" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_022}" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_023}" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="stagger step7" Background="{DynamicResource CardBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                  CornerRadius="14" Padding="16,15">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_024}" Classes="sectionTitle" />
+              <TextBlock Text="{DynamicResource Lang_MultiplayerView_025}"
+                         Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+              <Button Theme="{StaticResource GhostButtonTheme}"
+                      Content="{DynamicResource Lang_MultiplayerView_026}" Command="{Binding OpenNpcapCommand}"
+                      HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+
+    <!-- ==================== 合规标注（固定页脚） ==================== -->
+    <Border Grid.Row="2" Classes="stagger step8" Background="{DynamicResource CodeBackgroundBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+            CornerRadius="10" Padding="14,10" Margin="0,12,0,0">
+      <StackPanel Spacing="3">
+        <TextBlock Text="{DynamicResource Lang_MultiplayerView_027}" FontSize="11"
+                   FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <TextBlock Text="{DynamicResource Lang_MultiplayerView_028}"
+                   Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

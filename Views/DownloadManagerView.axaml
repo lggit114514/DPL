@@ -1,0 +1,215 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DPL.ViewModels"
+             xmlns:models="using:DPL.Models"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="DPL.Views.DownloadManagerView"
+             x:DataType="vm:DownloadManagerViewModel">
+
+  <UserControl.Resources>
+    <!-- 圆形图标按钮：返回、暂停/继续、取消、清除统一使用 -->
+    <ControlTheme x:Key="DownloadRoundButtonTheme" TargetType="Button">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Root"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="999">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="Center"
+                              VerticalContentAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+
+      <Style Selector="^:pointerover /template/ Border#Root">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#Root">
+        <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
+      </Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.35" />
+      </Style>
+    </ControlTheme>
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="Auto,*" Margin="24,14,24,14">
+
+    <!-- ==================== 标题 ==================== -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,18" Classes="stagger step1">
+      <StackPanel Spacing="5">
+        <TextBlock Text="{DynamicResource Lang_DownloadManagerView_001}" Classes="pageTitle" />
+        <TextBlock Text="{Binding TaskSummaryText}"
+                   Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Button Grid.Column="1"
+              Theme="{StaticResource DownloadRoundButtonTheme}"
+              Command="{Binding BackToMainCommand}"
+              Width="38" Height="38"
+              ToolTip.Tip="{DynamicResource Lang_DownloadManagerView_002}"
+              VerticalAlignment="Center">
+        <Path Data="M15,6 L7,14 L15,22 M7,14 H23"
+              Stroke="{DynamicResource TextPrimaryBrush}"
+              StrokeThickness="1.8"
+              StrokeLineCap="Round"
+              StrokeJoin="Round"
+              Width="20" Height="20"
+              Stretch="Uniform" />
+      </Button>
+    </Grid>
+
+    <!-- ==================== 任务列表 ==================== -->
+    <Grid Grid.Row="1" Classes="stagger step2">
+      <ScrollViewer VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding ActiveTasks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:DownloadTask">
+              <Border Background="{DynamicResource CardBackgroundBrush}"
+                      BorderBrush="{DynamicResource BorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="14"
+                      Padding="18,16"
+                      Margin="0,0,0,12">
+                <Grid ColumnDefinitions="1.8*,2.6*,Auto" ColumnSpacing="16">
+
+                  <!-- 左侧：文件名 + 状态 + 大小 -->
+                  <StackPanel Grid.Column="0" Spacing="7" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FileName}"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding FileName}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Border Background="{DynamicResource AccentSoftBrush}"
+                              CornerRadius="6"
+                              Padding="8,2"
+                              VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusText}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                      </Border>
+                      <TextBlock Text="{Binding SizeText}"
+                                 FontSize="10.5"
+                                 Classes="muted"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+
+                  <!-- 中间：进度条 + 百分比 + 速度 -->
+                  <StackPanel Grid.Column="1" Spacing="7" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding ProgressText}"
+                                 FontSize="11.5"
+                                 Classes="secondary"
+                                 VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding SpeedText}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource AccentBrush}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+
+                    <ProgressBar Minimum="0" Maximum="100"
+                                 Value="{Binding Progress}"
+                                 Height="7"
+                                 Foreground="{DynamicResource AccentBrush}"
+                                 Background="{DynamicResource InputBackgroundBrush}" />
+                  </StackPanel>
+
+                  <!-- 右侧：暂停 / 继续、取消、清除 -->
+                  <StackPanel Grid.Column="2"
+                              Orientation="Horizontal"
+                              Spacing="8"
+                              VerticalAlignment="Center">
+                    <Button Theme="{StaticResource DownloadRoundButtonTheme}"
+                            Width="32" Height="32"
+                            IsVisible="{Binding IsDownloading}"
+                            ToolTip.Tip="{DynamicResource Lang_DownloadManagerView_003}"
+                            Click="OnPauseResumeClick">
+                      <material:MaterialIcon Kind="Pause"
+                                             Width="16" Height="16"
+                                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+
+                    <Button Theme="{StaticResource DownloadRoundButtonTheme}"
+                            Width="32" Height="32"
+                            IsVisible="{Binding IsPaused}"
+                            ToolTip.Tip="{DynamicResource Lang_DownloadManagerView_004}"
+                            Click="OnPauseResumeClick">
+                      <material:MaterialIcon Kind="Play"
+                                             Width="16" Height="16"
+                                             Foreground="{DynamicResource AccentBrush}" />
+                    </Button>
+
+                    <Button Theme="{StaticResource DownloadRoundButtonTheme}"
+                            Width="32" Height="32"
+                            IsVisible="{Binding CanCancel}"
+                            ToolTip.Tip="{DynamicResource Lang_DownloadManagerView_005}"
+                            Click="OnCancelClick">
+                      <material:MaterialIcon Kind="Close"
+                                             Width="16" Height="16"
+                                             Foreground="{DynamicResource DangerBrush}" />
+                    </Button>
+
+                    <Button Theme="{StaticResource DownloadRoundButtonTheme}"
+                            Width="32" Height="32"
+                            IsVisible="{Binding CanRemove}"
+                            ToolTip.Tip="{DynamicResource Lang_DownloadManagerView_006}"
+                            Click="OnRemoveClick">
+                      <material:MaterialIcon Kind="Close"
+                                             Width="16" Height="16"
+                                             Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- 空状态 -->
+      <Border IsVisible="{Binding !HasTasks}"
+              Background="{DynamicResource CardBackgroundBrush}"
+              BorderBrush="{DynamicResource BorderBrush}"
+              BorderThickness="1"
+              CornerRadius="16"
+              Padding="32"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              MinWidth="360">
+        <StackPanel Spacing="8" HorizontalAlignment="Center">
+          <TextBlock Text="{DynamicResource Lang_DownloadManagerView_007}"
+                     FontSize="16"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="{DynamicResource Lang_DownloadManagerView_008}"
+                     FontSize="11.5"
+                     Classes="muted"
+                     HorizontalAlignment="Center"
+                     TextAlignment="Center"
+                     TextWrapping="Wrap"
+                     MaxWidth="360" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

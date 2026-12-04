@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:material="using:Material.Icons.Avalonia"
+        x:Class="DPL.Views.RenameAccountDialog"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,18">
+    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+      <material:MaterialIcon Kind="Pencil" Width="20" Height="20"
+                             Foreground="{DynamicResource AccentBrush}" />
+      <TextBlock Text="{DynamicResource Lang_RenameAccountDialog_001}" FontSize="16" FontWeight="SemiBold" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Spacing="8" Margin="0,18,0,0">
+      <TextBlock Text="{DynamicResource Lang_RenameAccountDialog_002}" Classes="fieldLabel" />
+      <TextBox x:Name="NameBox" FontSize="14" />
+      <TextBlock x:Name="ErrorText" Classes="statusText error"
+                 FontSize="11" IsVisible="False" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10"
+                HorizontalAlignment="Right" Margin="0,22,0,2">
+      <Button Content="{DynamicResource Lang_MicrosoftLoginDialog_011}" Theme="{StaticResource GhostButtonTheme}"
+              Click="OnCancel" MinWidth="80" />
+      <Button Content="{DynamicResource Lang_RenameAccountDialog_003}" Theme="{StaticResource PrimaryButtonTheme}"
+              Click="OnSave" MinWidth="80" />
+    </StackPanel>
+  </Grid>
+</UserControl>

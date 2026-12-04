@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using DPL.Models;
+using DPL.Services;
 
 namespace DPL.ViewModels;
 
@@ -64,5 +65,5 @@ public sealed class LoaderOptionViewModel : ViewModelBase
     }
 
     /// <summary>选中状态的文字提示。</summary>
-    public string SelectionText => _isSelected ? "已选择" : string.Empty;
+    public string SelectionText => _isSelected ? Language.Get("Lang_ModLoaderInstallView_007") : string.Empty;
 }

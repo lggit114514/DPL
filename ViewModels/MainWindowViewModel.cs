@@ -16,7 +16,7 @@ namespace DPL.ViewModels;
 /// <summary>
 /// 主窗口的 ViewModel：负责页面切换、版本列表、下载进度与启动流程的协调。
 /// </summary>
-public sealed class MainWindowViewModel : ViewModelBase
+public sealed partial class MainWindowViewModel : ViewModelBase
 {
     private readonly ISettingsService _settingsService;
     private readonly IMinecraftService _minecraftService;
@@ -25,6 +25,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly LauncherSettings _settings;
     private readonly IProgress<InstallProgressInfo> _installProgress;
     private readonly JavaRuntimeManager _javaRuntimeManager;
+    private readonly DownloadManagerService _downloadManager;
 
     private CancellationTokenSource? _activeCts;
 
@@ -46,7 +47,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private string _searchText = string.Empty;
     private bool _isFavoriteSectionExpanded = true;
     private bool _isAllSectionExpanded = true;
-    private string _statusMessage = "准备就绪";
+    private string _statusMessage = Language.Get("Lang_MainWindowViewModel_001");
     private string _installStageText = string.Empty;
     private string _installSizeText = string.Empty;
     private string _installSpeedText = string.Empty;
@@ -57,12 +58,14 @@ public sealed class MainWindowViewModel : ViewModelBase
     private bool _isInstalling;
     private bool _isBusy;
     private bool _isGameRunning;
+    private bool _isLaunchInProgress;
     private bool _useMicrosoftAccount;
+    private bool _isOfflineNameEditorVisible;
     private string _microsoftAccountId = string.Empty;
     private AccountProfile? _selectedMicrosoftAccount;
     private AccountProfile? _selectedAccount;
     private bool _isMicrosoftLoggingIn;
-    private string _microsoftLoginStatus = "尚未登录微软账号";
+    private string _microsoftLoginStatus = Language.Get("Lang_MainWindowViewModel_002");
 
     private string _curseForgeApiKey = string.Empty;
     private int _themeIndex;
@@ -103,16 +106,19 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="minecraftService">Minecraft 核心服务。</param>
     /// <param name="microsoftAuthService">微软正版登录服务。</param>
     /// <param name="fabricApiService">Fabric API 模组下载服务。</param>
+    /// <param name="downloadManager">全局下载任务管理器；为空时使用应用单例。</param>
     public MainWindowViewModel(
         ISettingsService settingsService,
         IMinecraftService minecraftService,
         IMicrosoftAuthService microsoftAuthService,
-        IFabricApiService fabricApiService)
+        IFabricApiService fabricApiService,
+        DownloadManagerService? downloadManager = null)
     {
         _settingsService = settingsService;
         _minecraftService = minecraftService;
         _microsoftAuthService = microsoftAuthService;
         _fabricApiService = fabricApiService;
+        _downloadManager = downloadManager ?? DownloadManagerService.Instance;
 
         _settings = settingsService.Load();
 
@@ -126,6 +132,9 @@ public sealed class MainWindowViewModel : ViewModelBase
         _gameDirectory = _settings.GameDirectory;
         _versionsDirectory = _settings.VersionsDirectory;
         _playerName = _settings.PlayerName;
+        _offlineSkinMode = _settings.OfflineSkinMode;
+        _offlineSkinMojangId = _settings.OfflineSkinMojangId ?? string.Empty;
+        _offlineSkinCustomPath = _settings.OfflineSkinCustomPath ?? string.Empty;
         _javaPath = _settings.JavaPath;
         _javaRuntimeDirectory = string.IsNullOrWhiteSpace(_settings.JavaRuntimeDirectory)
             ? GetDefaultJavaRuntimeDirectory()
@@ -147,6 +156,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         _installProgress = new UiProgress<InstallProgressInfo>(OnInstallProgressChanged);
 
+        // 下载管理页观察全局单例的任务集合；入口只有右下角悬浮球，不再自动跳转。
+        DownloadManager = new DownloadManagerViewModel(_downloadManager, () => CurrentPageIndex = 0);
+
         // Java 运行时自动管理：检测、下载、解压、递归定位 bin/java。
         _javaRuntimeManager = new JavaRuntimeManager(() => JavaRuntimeDirectory);
         _javaRuntimeManager.LogWritten += AppendAppLog;
@@ -156,24 +168,24 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         // ---------- 模组加载器安装页：加载器选项与命令 ----------
         LoaderOptions.Add(new LoaderOptionViewModel(
-            ModLoaderKind.Vanilla, "原版（不装模组）", string.Empty,
-            "只安装 Mojang 官方原版，不安装任何模组加载器，最稳定。",
+            ModLoaderKind.Vanilla, Language.Get("Lang_MainWindowViewModel_003"), string.Empty,
+            Language.Get("Lang_MainWindowViewModel_004"),
             new AsyncRelayCommand(_ => SelectLoaderAsync(ModLoaderKind.Vanilla), _ => !IsInstalling)));
         LoaderOptions.Add(new LoaderOptionViewModel(
-            ModLoaderKind.Fabric, "Fabric", "推荐",
-            "轻量、启动快，绝大多数现代模组都用它；可以自动一起装 Fabric API。",
+            ModLoaderKind.Fabric, "Fabric", Language.Get("Lang_ModLoaderInstallView_010"),
+            Language.Get("Lang_MainWindowViewModel_005"),
             new AsyncRelayCommand(_ => SelectLoaderAsync(ModLoaderKind.Fabric), _ => !IsInstalling)));
         LoaderOptions.Add(new LoaderOptionViewModel(
             ModLoaderKind.Quilt, "Quilt", string.Empty,
-            "Fabric 的分支，兼容部分 Fabric 模组；生态相对少一些。",
+            Language.Get("Lang_MainWindowViewModel_006"),
             new AsyncRelayCommand(_ => SelectLoaderAsync(ModLoaderKind.Quilt), _ => !IsInstalling)));
         LoaderOptions.Add(new LoaderOptionViewModel(
             ModLoaderKind.Forge, "Forge", string.Empty,
-            "历史最久的加载器，模组生态庞大；安装时会运行 Forge 官方安装器（需要 Java，耗时几分钟）。",
+            Language.Get("Lang_MainWindowViewModel_007"),
             new AsyncRelayCommand(_ => SelectLoaderAsync(ModLoaderKind.Forge), _ => !IsInstalling)));
         LoaderOptions.Add(new LoaderOptionViewModel(
             ModLoaderKind.NeoForge, "NeoForge", string.Empty,
-            "Forge 的新分支（1.20.1 之后的模组常见），安装同样会运行官方安装器。",
+            Language.Get("Lang_MainWindowViewModel_008"),
             new AsyncRelayCommand(_ => SelectLoaderAsync(ModLoaderKind.NeoForge), _ => !IsInstalling)));
 
         StartInstallCommand = new AsyncRelayCommand(_ => StartInstallAsync())
@@ -181,21 +193,22 @@ public sealed class MainWindowViewModel : ViewModelBase
             ErrorHandler = ex =>
             {
                 StatusIsError = true;
-                StatusMessage = $"安装失败：{ex.Message}";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_088", ex.Message);
             },
         };
-        BackToDownloadListCommand = new RelayCommand(_ => CurrentPageIndex = 1);
+        BackToDownloadListCommand = new RelayCommand(_ => ShowDownloadHub());
         RefreshLoaderOptionsCommand = CreateCommand(async _ => await SelectLoaderAsync(SelectedLoaderKind));
 
         ShowLocalPageCommand = new RelayCommand(_ => CurrentPageIndex = 0);
-        ShowDownloadPageCommand = new RelayCommand(_ => CurrentPageIndex = 1);
+        ShowDownloadPageCommand = new RelayCommand(_ => ShowDownloadHub());
+        ShowDownloadManagerCommand = new RelayCommand(_ => CurrentPageIndex = 5);
         ShowSettingsPageCommand = new RelayCommand(_ => CurrentPageIndex = 2);
         ShowResourcePackPageCommand = new AsyncRelayCommand(_ => ShowResourcePackPageAsync())
         {
             ErrorHandler = ex =>
             {
                 StatusIsError = true;
-                StatusMessage = $"资源包页加载失败：{ex.Message}";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_089", ex.Message);
             },
         };
         ShowModsPageCommand = new AsyncRelayCommand(_ => ShowModsPageAsync())
@@ -203,21 +216,28 @@ public sealed class MainWindowViewModel : ViewModelBase
             ErrorHandler = ex =>
             {
                 StatusIsError = true;
-                StatusMessage = $"模组页加载失败：{ex.Message}";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_090", ex.Message);
             },
         };
+
+        InitializeMultiplayer();
 
         // 模组下载页：目标实例取自“本地启动”页当前选中的版本。
         ModBrowser = new ModBrowserViewModel(
             () => ModTargetResolver.Resolve(_minecraftService, SelectedLocalVersion?.Name, GameDirectory),
             () => CurseForgeApiKey,
             line => AppendAppLog(line),
-            () => DownloadThreadCount);
+            () => DownloadThreadCount,
+            _downloadManager);
 
         // 资源包下载页：独立 ViewModel / 服务链路，与模组下载完全分开。
         ResourcePackBrowser = new ResourcePackBrowserViewModel(
             () => ResourcePackTargetResolver.Resolve(_minecraftService, SelectedLocalVersion?.Name, GameDirectory),
-            line => AppendAppLog(line));
+            line => AppendAppLog(line),
+            _downloadManager);
+
+        InitializeDownloadHub();
+        InitializeAccountUi();
 
         RefreshLocalVersionsCommand = CreateCommand(_ => RefreshLocalVersionsAsync());
         RefreshOnlineVersionsCommand = CreateCommand(_ => RefreshOnlineVersionsAsync());
@@ -252,11 +272,13 @@ public sealed class MainWindowViewModel : ViewModelBase
             ErrorHandler = ex =>
             {
                 StatusIsError = true;
-                MicrosoftLoginStatus = $"登录失败：{ex.Message}";
-                StatusMessage = $"微软账号登录失败：{ex.Message}";
+                MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_091", ex.Message);
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_092", ex.Message);
             },
         };
         SignOutMicrosoftCommand = CreateCommand(async _ => await SignOutMicrosoftAsync());
+        SelectOfflineAccountCommand = new RelayCommand(_ => UseMicrosoftAccount = false);
+        SelectMicrosoftAccountCommand = new RelayCommand(_ => UseMicrosoftAccount = true);
         RefreshMicrosoftAccountsCommand = CreateCommand(async _ => await LoadMicrosoftAccountsAsync());
         ClearOfflineHistoryCommand = new RelayCommand(_ => ClearOfflineHistory());
         OpenAccountsFileFolderCommand = new RelayCommand(_ => OpenAccountsFolder());
@@ -274,14 +296,14 @@ public sealed class MainWindowViewModel : ViewModelBase
             ErrorHandler = ex =>
             {
                 StatusIsError = true;
-                StatusMessage = $"启动失败：{ex.Message}";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_093", ex.Message);
             },
         };
     }
 
     #region 页面状态
 
-    /// <summary>当前页面索引：0 = 本地启动，1 = 下载游戏，2 = 设置。</summary>
+    /// <summary>当前页面索引：0 = 本地启动，1 = 下载中心，2 = 设置，3 = 加载器安装，5 = 下载管理，6 = 联机。</summary>
     public int CurrentPageIndex
     {
         get => _currentPageIndex;
@@ -293,23 +315,45 @@ public sealed class MainWindowViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsDownloadPage));
                 OnPropertyChanged(nameof(IsSettingsPage));
                 OnPropertyChanged(nameof(IsInstallPage));
-                OnPropertyChanged(nameof(IsModsPage));
-                OnPropertyChanged(nameof(IsResourcePackPage));
+                OnPropertyChanged(nameof(IsDownloadManagerPage));
+                OnPropertyChanged(nameof(IsMultiplayerPage));
+                OnPropertyChanged(nameof(IsNavPage));
+                OnPropertyChanged(nameof(NavIndicatorMargin));
 
-                // 模组页 / 资源包页的视图用 IsActive 控制显示，避免 DataContext 绑定与可见性互相影响。
-                if (ModBrowser is not null)
-                    ModBrowser.IsActive = value == 4;
+                NotifyDownloadState();
+                SyncDownloadActivation();
 
-                if (ResourcePackBrowser is not null)
-                    ResourcePackBrowser.IsActive = value == 5;
+                if (Multiplayer is not null)
+                    Multiplayer.IsActive = value == 6;
             }
         }
     }
 
+    /// <summary>当前页面是否属于侧边栏导航（安装、下载管理页没有对应导航项）。</summary>
+    public bool IsNavPage => CurrentPageIndex is 0 or 1 or 2 or 6;
+
+    /// <summary>
+    /// 侧边栏高亮滑块的唯一位置来源。
+    /// 用单个属性一次性给出目标位移，避免四个 Classes 绑定先后变化时
+    /// 短暂落到“无选中项”的 0 位置。
+    /// </summary>
+    public Thickness NavIndicatorMargin => new(
+        0,
+        CurrentPageIndex switch
+        {
+            0 => 0,    // 本地启动
+            1 => 92,   // 下载中心
+            2 => 138,  // 设置
+            6 => 46,   // 联机
+            _ => 0,
+        },
+        0,
+        0);
+
     /// <summary>是否处于“本地启动”页面。</summary>
     public bool IsLocalPage => CurrentPageIndex == 0;
 
-    /// <summary>是否处于“下载游戏”页面。</summary>
+    /// <summary>是否处于“下载中心”页面。</summary>
     public bool IsDownloadPage => CurrentPageIndex == 1;
 
     /// <summary>是否处于“设置”页面。</summary>
@@ -318,11 +362,21 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>是否处于“选择模组加载器并安装”页面。</summary>
     public bool IsInstallPage => CurrentPageIndex == 3;
 
-    /// <summary>是否处于“模组下载”页面。</summary>
-    public bool IsModsPage => CurrentPageIndex == 4;
+    /// <summary>是否处于“下载管理”页面。</summary>
+    public bool IsDownloadManagerPage => CurrentPageIndex == 5;
 
-    /// <summary>是否处于“资源包下载”页面。</summary>
-    public bool IsResourcePackPage => CurrentPageIndex == 5;
+    /// <summary>下载管理页的 ViewModel。</summary>
+    public DownloadManagerViewModel DownloadManager { get; }
+
+    /// <summary>兼容旧代码：下载中心当前是否显示模组页。</summary>
+    public bool IsModsPage => IsDownloadPage && DownloadSubPage == DownloadSubPageKind.Mod;
+
+    /// <summary>兼容旧代码：下载中心当前是否显示资源包页。</summary>
+    public bool IsResourcePackPage =>
+        IsDownloadPage && DownloadSubPage == DownloadSubPageKind.ResourcePack;
+
+    /// <summary>是否处于“联机”页面。</summary>
+    public bool IsMultiplayerPage => CurrentPageIndex == 6;
 
     #endregion
 
@@ -358,11 +412,11 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string InstallTargetVersionName => _installTargetVersion?.Name ?? "—";
 
     /// <summary>安装页标题。</summary>
-    public string InstallPageTitle => $"安装 {InstallTargetVersionName}";
+    public string InstallPageTitle => Language.Format("Lang_MainWindowViewModel_094", InstallTargetVersionName);
 
     /// <summary>安装页副标题。</summary>
     public string InstallPageSubtitle =>
-        "选择要和原版一起安装的模组加载器，确认后会下载并出现在本地版本列表里";
+        Language.Get("Lang_MainWindowViewModel_009");
 
     /// <summary>
     /// 自定义版本（实例）名称，也就是 versions 下的文件夹名。
@@ -447,7 +501,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         ModLoaderKind.Quilt => "Quilt",
         ModLoaderKind.Forge => "Forge",
         ModLoaderKind.NeoForge => "NeoForge",
-        _ => "原版",
+        _ => Language.Get("Lang_MainWindowViewModel_010"),
     };
 
     /// <summary>是否正在加载加载器版本列表。</summary>
@@ -514,7 +568,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public bool CanIncludeFabricApi => _recommendedFabricApi is not null;
 
     /// <summary>Fabric API 的推荐版本文字。</summary>
-    public string FabricApiVersionText => _recommendedFabricApi?.DisplayText ?? "暂无匹配版本";
+    public string FabricApiVersionText => _recommendedFabricApi?.DisplayText ?? Language.Get("Lang_MainWindowViewModel_011");
 
     /// <summary>Fabric API 卡片的状态提示。</summary>
     public string FabricApiStatusText
@@ -543,20 +597,20 @@ public sealed class MainWindowViewModel : ViewModelBase
 
             // 查询还没结束时先不提示“没有可用版本”，避免闪一下误导性的文字。
             if (!IsLoaderLoading && (!LoaderSupported || SelectedLoaderVersion is null))
-                return $"该 Minecraft 版本没有可用的 {SelectedLoaderName} 版本";
+                return Language.Format("Lang_MainWindowViewModel_095", SelectedLoaderName);
 
             var loaderName = SelectedLoaderName;
-            var loaderVersion = SelectedLoaderVersion?.Version ?? "最新版";
+            var loaderVersion = SelectedLoaderVersion?.Version ?? Language.Get("Lang_MainWindowViewModel_012");
             var fabricApiPart = SelectedLoaderKind == ModLoaderKind.Fabric && IncludeFabricApi && CanIncludeFabricApi
                 ? $" + Fabric API {_recommendedFabricApi?.VersionNumber}"
                 : string.Empty;
 
-            return $"将安装：{InstallTargetVersionName} + {loaderName} {loaderVersion}{fabricApiPart}";
+            return Language.Format("Lang_MainWindowViewModel_096", InstallTargetVersionName, loaderName, loaderVersion, fabricApiPart);
         }
     }
 
     /// <summary>安装按钮文字。</summary>
-    public string InstallActionText => IsInstalling ? "正在安装…" : "开始安装";
+    public string InstallActionText => IsInstalling ? Language.Get("Lang_MainWindowViewModel_013") : Language.Get("Lang_ModpackNameDialog_007");
 
     /// <summary>
     /// 是否可以开始安装：版本名称必须有效，原版随时可以，
@@ -600,7 +654,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public bool HasSelectedVersion => SelectedLocalVersion is not null;
 
     /// <summary>底部栏显示的已选版本名称。</summary>
-    public string SelectedVersionText => SelectedLocalVersion?.Name ?? "未选择版本";
+    public string SelectedVersionText => SelectedLocalVersion?.Name ?? Language.Get("Lang_MainWindowViewModel_014");
 
     /// <summary>收藏区块是否展开。</summary>
     public bool IsFavoriteSectionExpanded
@@ -659,16 +713,16 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string OnlineCountText => $"共 {FilteredOnlineVersions.Count} 个版本";
 
     /// <summary>收藏区块的数量提示。</summary>
-    public string FavoriteCountText => $"{FavoriteLocalVersions.Count} 个";
+    public string FavoriteCountText => Language.Format("Lang_MainWindowViewModel_097", FavoriteLocalVersions.Count);
 
     /// <summary>“全部版本”区块的数量提示（收藏 + 未收藏）。</summary>
-    public string AllCountText => $"{LocalVersions.Count} 个";
+    public string AllCountText => Language.Format("Lang_MainWindowViewModel_097", LocalVersions.Count);
 
     /// <summary>本地版本数量提示文本。</summary>
-    public string LocalCountText => $"共 {LocalVersions.Count} 个版本";
+    public string LocalCountText => Language.Format("Lang_MainWindowViewModel_098", LocalVersions.Count);
 
     /// <summary>可用的版本类型筛选项。</summary>
-    public IReadOnlyList<string> TypeFilters { get; } = ["全部版本", "正式版", "快照", "远古版本"];
+    public IReadOnlyList<string> TypeFilters { get; } = [Language.Get("Lang_LocalLaunchView_008"), Language.Get("Lang_MainWindowViewModel_015"), Language.Get("Lang_MainWindowViewModel_016"), Language.Get("Lang_MainWindowViewModel_017")];
 
     /// <summary>当前选中的版本类型筛选索引。</summary>
     public int SelectedTypeFilterIndex
@@ -779,7 +833,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             if (SetProperty(ref _playerName, value))
             {
-                OnPropertyChanged(nameof(CurrentAccountText));
+                NotifyAccountStateChanged();
+                QueueAvatarLoad();
             }
         }
     }
@@ -796,7 +851,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>Java 路径的展示文本。</summary>
-    public string JavaPathText => string.IsNullOrWhiteSpace(JavaPath) ? "自动检测" : JavaPath;
+    public string JavaPathText => string.IsNullOrWhiteSpace(JavaPath) ? Language.Get("Lang_SettingsView_020") : JavaPath;
 
     /// <summary>Java 运行库存储目录；自动下载的 Java 会解压到该目录。</summary>
     public string JavaRuntimeDirectory
@@ -879,7 +934,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>下载线程数的展示文本。</summary>
-    public string DownloadThreadText => $"{DownloadThreadCount} 线程";
+    public string DownloadThreadText => Language.Format("Lang_MainWindowViewModel_099", DownloadThreadCount);
 
     /// <summary>启动前是否校验并补全游戏文件。</summary>
     public bool CheckFilesBeforeLaunch
@@ -926,7 +981,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     #region 账号
 
     /// <summary>账号模式选项：索引 0 = 离线登录，1 = 微软正版登录。</summary>
-    public IReadOnlyList<string> AccountModes { get; } = ["离线登录", "微软正版登录"];
+    public IReadOnlyList<string> AccountModes { get; } = [Language.Get("Lang_MainWindowViewModel_018"), Language.Get("Lang_MainWindowViewModel_019")];
 
     /// <summary>当前账号模式索引（0 = 离线，1 = 微软正版）。</summary>
     public int AccountModeIndex
@@ -956,13 +1011,15 @@ public sealed class MainWindowViewModel : ViewModelBase
             if (!SetProperty(ref _useMicrosoftAccount, value))
                 return;
 
-            OnPropertyChanged(nameof(IsOfflineAccountMode));
-            OnPropertyChanged(nameof(IsMicrosoftAccountMode));
-            OnPropertyChanged(nameof(AccountModeIndex));
-            OnPropertyChanged(nameof(CurrentAccountText));
-            OnPropertyChanged(nameof(CurrentAccountDetail));
+            SetOfflineNameEditorVisible(!value && !HasOfflineName);
+            NotifyAccountStateChanged();
+            QueueAvatarLoad();
+            SaveSettings();
         }
     }
+
+    /// <summary>是否处于离线模式；两段式玻璃滑块用它决定 Thumb 停在左侧还是右侧。</summary>
+    public bool IsOfflineMode => !UseMicrosoftAccount;
 
     /// <summary>是否处于离线账号模式（用于控制离线输入区域的显示）。</summary>
     public bool IsOfflineAccountMode => !UseMicrosoftAccount;
@@ -1017,13 +1074,12 @@ public sealed class MainWindowViewModel : ViewModelBase
                 UseMicrosoftAccount = true;
             }
 
-            OnPropertyChanged(nameof(CurrentAccountText));
-            OnPropertyChanged(nameof(CurrentAccountDetail));
-            OnPropertyChanged(nameof(AccountModeIndex));
+            NotifyAccountStateChanged();
             RefreshAccountSelection();
 
             // 记住选择，下次启动仍然使用同一个正版账号。
             SaveSettings();
+            QueueAvatarLoad();
         }
     }
 
@@ -1069,13 +1125,67 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>当前将用于启动的账号名称文本。</summary>
     public string CurrentAccountText => UseMicrosoftAccount
-        ? SelectedMicrosoftAccount?.Name ?? "尚未选择正版账号"
-        : NormalizePlayerName(PlayerName);
+        ? SelectedMicrosoftAccount?.Name ?? string.Empty
+        : (PlayerName ?? string.Empty).Trim();
 
     /// <summary>当前账号的补充说明。</summary>
     public string CurrentAccountDetail => UseMicrosoftAccount
-        ? "微软正版账号（游戏内可进正版服务器）"
-        : "离线账号（仅单机与离线服务器）";
+        ? (HasMicrosoftAccount ? Language.Get("Lang_MainWindowViewModel_020") : Language.Get("Lang_MainWindowViewModel_021"))
+        : (HasOfflineName ? Language.Get("Lang_MainWindowViewModel_022") : Language.Get("Lang_MainWindowViewModel_023"));
+
+    /// <summary>当前是否有可用的离线名字。</summary>
+    public bool HasOfflineName => !string.IsNullOrWhiteSpace(PlayerName);
+
+    /// <summary>是否已选中一个微软正版账号。</summary>
+    public bool HasMicrosoftAccount => SelectedMicrosoftAccount is not null;
+
+    /// <summary>是否应该显示头像和名字（编辑离线名字时先不显示，提交后再显示）。</summary>
+    public bool HasAccountVisual =>
+        UseMicrosoftAccount ? HasMicrosoftAccount : HasOfflineName && !_isOfflineNameEditorVisible;
+
+    /// <summary>是否显示账号名字文本。</summary>
+    public bool ShowAccountNameText => HasAccountVisual;
+
+    /// <summary>是否显示空账号占位头像。</summary>
+    public bool ShowAccountPlaceholder => !HasAccountVisual;
+
+    /// <summary>是否显示离线名字输入框。</summary>
+    public bool ShowOfflineNameInput => !UseMicrosoftAccount && _isOfflineNameEditorVisible;
+
+    /// <summary>是否显示“登录正版账号”按钮。</summary>
+    public bool ShowMicrosoftLoginButton => UseMicrosoftAccount && !HasMicrosoftAccount;
+
+    /// <summary>刷新所有由账号模式 / 名字 / 正版登录状态派生的可见性。</summary>
+    private void NotifyAccountStateChanged()
+    {
+        OnPropertyChanged(nameof(IsOfflineAccountMode));
+        OnPropertyChanged(nameof(IsMicrosoftAccountMode));
+        OnPropertyChanged(nameof(IsOfflineMode));
+        OnPropertyChanged(nameof(AccountModeIndex));
+        OnPropertyChanged(nameof(CurrentAccountText));
+        OnPropertyChanged(nameof(CurrentAccountDetail));
+        OnPropertyChanged(nameof(HasOfflineName));
+        OnPropertyChanged(nameof(HasMicrosoftAccount));
+        OnPropertyChanged(nameof(HasAccountVisual));
+        OnPropertyChanged(nameof(ShowAccountNameText));
+        OnPropertyChanged(nameof(ShowAccountPlaceholder));
+        OnPropertyChanged(nameof(ShowOfflineNameInput));
+        OnPropertyChanged(nameof(ShowMicrosoftLoginButton));
+        OnPropertyChanged(nameof(HasMicrosoftAccounts));
+    }
+
+    /// <summary>切换离线名字输入框的显示状态。</summary>
+    private void SetOfflineNameEditorVisible(bool visible)
+    {
+        if (_isOfflineNameEditorVisible == visible)
+            return;
+
+        _isOfflineNameEditorVisible = visible;
+        OnPropertyChanged(nameof(HasAccountVisual));
+        OnPropertyChanged(nameof(ShowAccountNameText));
+        OnPropertyChanged(nameof(ShowAccountPlaceholder));
+        OnPropertyChanged(nameof(ShowOfflineNameInput));
+    }
 
     /// <summary>是否正在登录微软账号。</summary>
     public bool IsMicrosoftLoggingIn
@@ -1145,6 +1255,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             OnPropertyChanged(nameof(InstallActionText));
             OnPropertyChanged(nameof(CanStartInstall));
             (CancelInstallCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            NotifyLaunchAvailabilityChanged();
         }
     }
 
@@ -1186,6 +1297,11 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>游戏日志（最多保留 300 行）。</summary>
     public ObservableCollection<string> GameLogs { get; } = new();
 
+    // 崩溃诊断需要比 UI 日志更完整的进程输出；UI 只保留 300 行，这里单独保留诊断缓冲。
+    private const int MaxGameOutputBufferLines = 4000;
+    private readonly object _gameOutputSync = new();
+    private readonly List<string> _gameOutputBuffer = new();
+
     /// <summary>
     /// 启动器自身日志（网络/下载/安装/模组搜索等）。
     /// 与 <see cref="GameLogs"/> 分开，避免混进游戏进程输出。
@@ -1196,7 +1312,37 @@ public sealed class MainWindowViewModel : ViewModelBase
     public bool IsGameRunning
     {
         get => _isGameRunning;
-        set => SetProperty(ref _isGameRunning, value);
+        set
+        {
+            if (SetProperty(ref _isGameRunning, value))
+                NotifyLaunchAvailabilityChanged();
+        }
+    }
+
+    /// <summary>
+    /// 是否已有一次启动流程（认证、校验、等待进程）在进行。
+    /// 这是启动操作自身的互斥状态，不是列表加载状态。
+    /// </summary>
+    public bool IsLaunchInProgress
+    {
+        get => _isLaunchInProgress;
+        private set
+        {
+            if (SetProperty(ref _isLaunchInProgress, value))
+                NotifyLaunchAvailabilityChanged();
+        }
+    }
+
+    /// <summary>
+    /// 只刷新版本卡片自己的启动可用状态；不改变列表加载/搜索等无关控件。
+    /// </summary>
+    private void NotifyLaunchAvailabilityChanged()
+    {
+        foreach (var item in LocalVersions)
+            item.NotifyLaunchAvailabilityChanged();
+
+        foreach (var item in OnlineVersions)
+            item.NotifyLaunchAvailabilityChanged();
     }
 
     /// <summary>需要外部提供的最小化窗口动作。</summary>
@@ -1220,6 +1366,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>切换到“下载游戏”页面。</summary>
     public ICommand ShowDownloadPageCommand { get; }
+
+    /// <summary>切换到“下载管理”页面。</summary>
+    public ICommand ShowDownloadManagerCommand { get; }
 
     /// <summary>切换到“设置”页面。</summary>
     public ICommand ShowSettingsPageCommand { get; }
@@ -1293,6 +1442,12 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>登录新的微软正版账号（弹窗完成微软登录）。</summary>
     public ICommand LoginMicrosoftCommand { get; }
 
+    /// <summary>点击“离线账号”文字时切到离线模式。</summary>
+    public ICommand SelectOfflineAccountCommand { get; }
+
+    /// <summary>点击“正版账号”文字时切到正版模式。</summary>
+    public ICommand SelectMicrosoftAccountCommand { get; }
+
     /// <summary>退出当前选中的微软账号。</summary>
     public ICommand SignOutMicrosoftCommand { get; }
 
@@ -1340,6 +1495,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         await LoadMicrosoftAccountsAsync().ConfigureAwait(true);
         await RefreshLocalVersionsAsync().ConfigureAwait(true);
         await RefreshOnlineVersionsAsync().ConfigureAwait(true);
+        QueueAvatarLoad();
     }
 
     /// <summary>
@@ -1349,11 +1505,15 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         _settings.GameDirectory = GameDirectory;
         _settings.VersionsDirectory = VersionsDirectory;
-        _settings.PlayerName = NormalizePlayerName(PlayerName);
+        _settings.PlayerName = NormalizeOfflineName(PlayerName);
+        _settings.OfflineSkinMode = OfflineSkinMode;
+        _settings.OfflineSkinMojangId = OfflineSkinMojangId;
+        _settings.OfflineSkinCustomPath = OfflineSkinCustomPath;
         _settings.JavaPath = JavaPath;
         _settings.JavaRuntimeDirectory = JavaRuntimeDirectory;
         _settings.AutoDownloadJava = AutoDownloadJava;
         _settings.MaxMemoryMb = MaxMemoryMb;
+        _settings.VersionMemoryMb = _settings.VersionMemoryMb ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         _settings.DownloadThreadCount = DownloadThreadCount;
         _settings.CheckFilesBeforeLaunch = CheckFilesBeforeLaunch;
         _settings.UseVersionIsolation = UseVersionIsolation;
@@ -1375,7 +1535,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         _settingsService.Save(_settings);
 
         if (withFeedback)
-            StatusMessage = "设置已保存";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_024");
     }
 
     /// <summary>
@@ -1400,25 +1560,19 @@ public sealed class MainWindowViewModel : ViewModelBase
             if (MicrosoftAccounts.Count == 0)
             {
                 MicrosoftLoginStatus = "尚未登录微软账号";
-                // 没有可用正版账号时自动切回离线模式，避免启动时报错。
-                if (UseMicrosoftAccount)
-                    UseMicrosoftAccount = false;
             }
             else
             {
-                MicrosoftLoginStatus = $"已保存 {MicrosoftAccounts.Count} 个微软账号，可在启动页直接切换";
+                MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_100", MicrosoftAccounts.Count);
             }
 
             OnPropertyChanged(nameof(SelectedMicrosoftAccount));
-            OnPropertyChanged(nameof(HasMicrosoftAccounts));
-            OnPropertyChanged(nameof(AccountModeIndex));
-            OnPropertyChanged(nameof(CurrentAccountText));
-            OnPropertyChanged(nameof(CurrentAccountDetail));
+            NotifyAccountStateChanged();
             RefreshAccountSelection();
         }
         catch (Exception ex)
         {
-            MicrosoftLoginStatus = $"读取账号列表失败：{ex.Message}";
+            MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_101", ex.Message);
         }
     }
 
@@ -1432,8 +1586,8 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         IsMicrosoftLoggingIn = true;
         StatusIsError = false;
-        MicrosoftLoginStatus = "正在打开微软登录窗口…";
-        StatusMessage = "正在启动微软登录…";
+        MicrosoftLoginStatus = Language.Get("Lang_MainWindowViewModel_025");
+        StatusMessage = Language.Get("Lang_MainWindowViewModel_026");
 
         try
         {
@@ -1457,22 +1611,22 @@ public sealed class MainWindowViewModel : ViewModelBase
             }
 
             UseMicrosoftAccount = true;
-            MicrosoftLoginStatus = $"登录成功：{account.Name}";
-            StatusMessage = $"微软账号 {account.Name} 登录成功，启动时将使用正版账号";
+            MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_102", account.Name);
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_103", account.Name);
             SaveSettings();
         }
         catch (OperationCanceledException)
         {
             StatusIsError = false;
-            MicrosoftLoginStatus = "已取消微软登录";
-            StatusMessage = "已取消微软登录";
+            MicrosoftLoginStatus = Language.Get("Lang_MainWindowViewModel_027");
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_027");
         }
         catch (Exception ex)
         {
             StatusIsError = true;
             var friendly = DescribeMicrosoftLoginError(ex);
-            MicrosoftLoginStatus = $"登录失败：{friendly}";
-            StatusMessage = $"微软账号登录失败：{friendly}";
+            MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_091", friendly);
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_092", friendly);
         }
         finally
         {
@@ -1494,10 +1648,10 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             return typeName switch
             {
-                "AuthCodeException" => "没有拿到有效的授权码，请重新登录并在浏览器登录后复制完整的回跳网址",
-                "MicrosoftOAuthException" => "微软授权失败，请重新登录（如果使用了代理，请检查网络是否可访问 login.live.com）",
-                "JEAuthException" => "Minecraft 账号验证失败：该账号可能没有购买 Minecraft: Java 版，或需要先在官方启动器完成年龄验证",
-                "XboxAuthException" => "Xbox 验证失败：请确认该微软账号已开通 Xbox 相关服务，或先在官方启动器登录一次",
+                "AuthCodeException" => Language.Get("Lang_MainWindowViewModel_028"),
+                "MicrosoftOAuthException" => Language.Get("Lang_MainWindowViewModel_029"),
+                "JEAuthException" => Language.Get("Lang_MainWindowViewModel_030"),
+                "XboxAuthException" => Language.Get("Lang_MainWindowViewModel_031"),
                 _ => $"{typeName}（{message}）",
             };
         }
@@ -1513,23 +1667,11 @@ public sealed class MainWindowViewModel : ViewModelBase
         var target = SelectedMicrosoftAccount ?? MicrosoftAccounts.FirstOrDefault();
         if (target is null)
         {
-            MicrosoftLoginStatus = "当前没有可退出的微软账号";
+            MicrosoftLoginStatus = Language.Get("Lang_MainWindowViewModel_032");
             return;
         }
 
-        try
-        {
-            await _microsoftAuthService.SignOutAsync(target.Identifier).ConfigureAwait(true);
-            MicrosoftLoginStatus = $"已退出账号：{target.Name}";
-            StatusMessage = $"已退出微软账号 {target.Name}";
-            await LoadMicrosoftAccountsAsync().ConfigureAwait(true);
-            SaveSettings();
-        }
-        catch (Exception ex)
-        {
-            StatusIsError = true;
-            MicrosoftLoginStatus = $"退出登录失败：{ex.Message}";
-        }
+        await SignOutMicrosoftAccountAsync(target).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -1540,7 +1682,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         OfflineNameHistory.Clear();
         RefreshAccountSelection();
         SaveSettings();
-        StatusMessage = "已清空离线账号名称历史";
+        StatusMessage = Language.Get("Lang_MainWindowViewModel_033");
     }
 
     /// <summary>
@@ -1550,7 +1692,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         var directory = Path.GetDirectoryName(_microsoftAuthService.AccountsFilePath);
         if (string.IsNullOrWhiteSpace(directory) || !SystemIntegration.OpenDirectory(directory))
-            StatusMessage = "无法打开账号目录";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_034");
     }
 
     /// <summary>
@@ -1568,7 +1710,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
 
         if (!SystemIntegration.OpenDirectory(LauncherLogWriter.LogDirectory))
-            StatusMessage = "无法打开运行日志文件夹";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_035");
     }
 
     /// <summary>
@@ -1576,7 +1718,9 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </summary>
     private void RecordOfflineName(string name)
     {
-        name = NormalizePlayerName(name);
+        name = NormalizeOfflineName(name);
+        if (name.Length == 0)
+            return;
 
         var existing = OfflineNameHistory.FirstOrDefault(n =>
             string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
@@ -1599,10 +1743,14 @@ public sealed class MainWindowViewModel : ViewModelBase
     private void RefreshAccountSelection()
     {
         var current = CurrentAccountText;
+        var currentOffline = (PlayerName ?? string.Empty).Trim();
 
         Accounts.Clear();
 
-        // 离线历史名称（排在最前，便于快速切换）
+        // 切换账号窗口要求正版账号全部置顶。
+        foreach (var account in MicrosoftAccounts)
+            Accounts.Add(account);
+
         foreach (var name in OfflineNameHistory)
         {
             Accounts.Add(new AccountProfile
@@ -1612,30 +1760,32 @@ public sealed class MainWindowViewModel : ViewModelBase
             });
         }
 
-        var currentOffline = NormalizePlayerName(PlayerName);
-        if (!Accounts.Any(a => a.Kind == AccountKind.Offline &&
+        if (!string.IsNullOrWhiteSpace(currentOffline) &&
+            !Accounts.Any(a => a.Kind == AccountKind.Offline &&
                                string.Equals(a.Name, currentOffline, StringComparison.OrdinalIgnoreCase)))
         {
             Accounts.Add(new AccountProfile { Kind = AccountKind.Offline, Name = currentOffline });
         }
 
-        // 已登录的微软账号
-        foreach (var account in MicrosoftAccounts)
-            Accounts.Add(account);
-
         var selected = UseMicrosoftAccount
             ? Accounts.FirstOrDefault(a => a.Kind == AccountKind.Microsoft &&
                                            string.Equals(a.Name, current, StringComparison.OrdinalIgnoreCase))
               ?? Accounts.FirstOrDefault(a => a.Kind == AccountKind.Microsoft)
-            : Accounts.FirstOrDefault(a => a.Kind == AccountKind.Offline &&
-                                           string.Equals(a.Name, current, StringComparison.OrdinalIgnoreCase))
-              ?? Accounts.FirstOrDefault(a => a.Kind == AccountKind.Offline);
+            : string.IsNullOrWhiteSpace(currentOffline)
+                ? null
+                : Accounts.FirstOrDefault(a => a.Kind == AccountKind.Offline &&
+                                                string.Equals(a.Name, currentOffline, StringComparison.OrdinalIgnoreCase))
+                  ?? Accounts.FirstOrDefault(a => a.Kind == AccountKind.Offline);
 
         _selectedAccount = selected;
-        OnPropertyChanged(nameof(SelectedAccount));
-        OnPropertyChanged(nameof(CurrentAccountText));
-        OnPropertyChanged(nameof(CurrentAccountDetail));
-        OnPropertyChanged(nameof(HasMicrosoftAccounts));
+        NotifyAccountStateChanged();
+
+        if (UseMicrosoftAccount)
+            SetOfflineNameEditorVisible(false);
+        else
+            SetOfflineNameEditorVisible(string.IsNullOrWhiteSpace(currentOffline));
+
+        QueueAvatarLoad();
     }
 
     /// <summary>
@@ -1655,7 +1805,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
             _minecraftService.UseVersionsDirectory(VersionsDirectory);
 
-            StatusMessage = "正在读取本地版本…";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_036");
 
             var versions = await _minecraftService.GetLocalVersionsAsync().ConfigureAwait(true);
             var previousName = SelectedLocalVersion?.Name;
@@ -1695,7 +1845,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            StatusMessage = $"读取本地版本失败：{ex.Message}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_104", ex.Message);
         }
         finally
         {
@@ -1783,7 +1933,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            StatusMessage = "正在从 Mojang 获取版本清单…";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_037");
 
             IReadOnlyList<MinecraftVersionInfo>? versions = null;
             Exception? lastError = null;
@@ -1799,19 +1949,19 @@ public sealed class MainWindowViewModel : ViewModelBase
                 catch (IOException ex)
                 {
                     lastError = ex;
-                    StatusMessage = $"版本清单文件被占用，正在重试（{attempt}/3）…";
+                    StatusMessage = Language.Format("Lang_MainWindowViewModel_105", attempt);
                     await Task.Delay(1200).ConfigureAwait(true);
                 }
                 catch (UnauthorizedAccessException ex)
                 {
                     lastError = ex;
-                    StatusMessage = $"版本清单文件无法访问，正在重试（{attempt}/3）…";
+                    StatusMessage = Language.Format("Lang_MainWindowViewModel_106", attempt);
                     await Task.Delay(1200).ConfigureAwait(true);
                 }
             }
 
             if (versions is null)
-                throw lastError ?? new InvalidOperationException("获取版本清单失败");
+                throw lastError ?? new InvalidOperationException(Language.Get("Lang_MainWindowViewModel_038"));
 
             OnlineVersions.Clear();
             foreach (var version in versions)
@@ -1821,15 +1971,15 @@ public sealed class MainWindowViewModel : ViewModelBase
 
             // 不要覆盖正在进行的安装 / 启动流程，也不要覆盖错误提示。
             if (!IsInstalling && !IsGameRunning && !StatusIsError)
-                StatusMessage = $"已获取 {OnlineVersions.Count} 个在线版本";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_107", OnlineVersions.Count);
         }
         catch (IOException ex)
         {
-            StatusMessage = $"获取在线版本失败：版本清单文件被其他程序占用（{ex.Message}）。请关闭其他启动器后点击“刷新清单”。";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_108", ex.Message);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"获取在线版本失败：{ex.Message}（请检查网络连接或代理设置）";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_109", ex.Message);
         }
         finally
         {
@@ -1875,10 +2025,12 @@ public sealed class MainWindowViewModel : ViewModelBase
             info,
             allowInstall ? InstallVersionAsync : null,
             LaunchVersionAsync,
-            item => OpenVersionFolder(item.Name),
+            item => _ = OpenVersionSettingsAsync(item),
             allowInstall ? OpenInstallPageAsync : null,
             allowInstall ? null : ToggleFavorite,
-            isFavorite);
+            isFavorite,
+            () => !IsGameRunning && !IsInstalling && !IsLaunchInProgress,
+            () => !IsInstalling);
 
     /// <summary>
     /// 打开“选择模组加载器”安装页面，并自动加载默认加载器（Fabric）的可用版本与 Fabric API 推荐版本。
@@ -1891,7 +2043,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         if (IsInstalling)
         {
-            StatusMessage = "已有安装任务正在进行，请等待完成或先取消";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_039");
             return;
         }
 
@@ -1904,7 +2056,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         // 先切到安装页，让用户马上看到界面（加载器版本与 Fabric API 在后台查询）。
         CurrentPageIndex = 3;
-        StatusMessage = $"请选择与 {item.Name} 一起安装的模组加载器";
+        StatusMessage = Language.Format("Lang_MainWindowViewModel_110", item.Name);
 
         // 默认选中 Fabric：这是最常见的选择，同时会自动推荐 Fabric API。
         await SelectLoaderAsync(ModLoaderKind.Fabric).ConfigureAwait(true);
@@ -1959,17 +2111,17 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         else if (name.IndexOfAny(InvalidInstallVersionChars) >= 0)
         {
-            error = "版本名称不能包含 \\ / : * ? \" < > |";
+            error = Language.Get("Lang_MainWindowViewModel_040");
         }
         else if (!IsVanillaLoaderSelected &&
                  string.Equals(name, InstallTargetVersionName, PathComparison))
         {
             // 加载器安装会先把纯原版装到 versions/<原版号>；实例名不能占用这个目录。
-            error = "该版本名称已存在，请换一个名字";
+            error = Language.Get("Lang_MainWindowViewModel_041");
         }
         else if (name is "." or "..")
         {
-            error = "版本名称无效";
+            error = Language.Get("Lang_MainWindowViewModel_042");
         }
         else
         {
@@ -1977,12 +2129,12 @@ public sealed class MainWindowViewModel : ViewModelBase
             {
                 var directory = _minecraftService.GetVersionDirectory(name);
                 error = Directory.Exists(directory) || File.Exists(directory)
-                    ? "该版本名称已存在，请换一个名字"
+                    ? Language.Get("Lang_MainWindowViewModel_041")
                     : string.Empty;
             }
             catch (Exception)
             {
-                error = "版本名称无效";
+                error = Language.Get("Lang_MainWindowViewModel_042");
             }
         }
 
@@ -2018,7 +2170,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (kind == ModLoaderKind.Vanilla)
         {
             LoaderSupported = true;
-            LoaderStatusText = "原版不需要选择加载器版本。";
+            LoaderStatusText = Language.Get("Lang_MainWindowViewModel_043");
             FabricApiStatusText = string.Empty;
             return;
         }
@@ -2028,7 +2180,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         var generation = ++_loaderQueryGeneration;
 
         IsLoaderLoading = true;
-        LoaderStatusText = $"正在查询 {minecraftVersion} 可用的 {loaderName} 版本…";
+        LoaderStatusText = Language.Format("Lang_MainWindowViewModel_111", minecraftVersion, loaderName);
 
         try
         {
@@ -2065,8 +2217,8 @@ public sealed class MainWindowViewModel : ViewModelBase
             {
                 // 默认选中最新的稳定版（列表已把稳定版排在前面）。
                 SelectedLoaderVersion = ordered[0];
-                var badge = string.IsNullOrWhiteSpace(ordered[0].Badge) ? "最新" : ordered[0].Badge;
-                LoaderStatusText = $"共 {ordered.Count} 个 {loaderName} 版本（默认选中 {ordered[0].Version}，{badge}）";
+                var badge = string.IsNullOrWhiteSpace(ordered[0].Badge) ? Language.Get("Lang_MainWindowViewModel_044") : ordered[0].Badge;
+                LoaderStatusText = Language.Format("Lang_MainWindowViewModel_112", ordered.Count, loaderName, ordered[0].Version, badge);
             }
         }
         catch (Exception ex)
@@ -2100,7 +2252,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private async Task LoadRecommendedFabricApiAsync(string minecraftVersion, int generation)
     {
         IsFabricApiLoading = true;
-        FabricApiStatusText = "正在查询与当前版本匹配的 Fabric API…";
+        FabricApiStatusText = Language.Get("Lang_MainWindowViewModel_045");
 
         try
         {
@@ -2117,18 +2269,18 @@ public sealed class MainWindowViewModel : ViewModelBase
             if (release is null)
             {
                 IncludeFabricApi = false;
-                FabricApiStatusText = "没有找到与当前版本匹配的 Fabric API；可以不装，或稍后手动放进 mods 文件夹。";
+                FabricApiStatusText = Language.Get("Lang_MainWindowViewModel_046");
             }
             else
             {
                 IncludeFabricApi = true;
-                FabricApiStatusText = $"已自动推荐 Fabric API {release.VersionNumber}，会随加载器一起下载到该版本的 mods 文件夹。";
+                FabricApiStatusText = Language.Format("Lang_MainWindowViewModel_113", release.VersionNumber);
             }
         }
         catch (Exception ex)
         {
             IncludeFabricApi = false;
-            FabricApiStatusText = $"查询 Fabric API 失败：{ex.Message}（可以只装加载器，稍后手动添加模组）";
+            FabricApiStatusText = Language.Format("Lang_MainWindowViewModel_114", ex.Message);
         }
         finally
         {
@@ -2148,20 +2300,20 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (target is null)
         {
             StatusIsError = true;
-            StatusMessage = "请先在下载页选择一个 Minecraft 版本";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_047");
             return;
         }
 
         if (IsInstalling)
         {
-            StatusMessage = "已有安装任务正在进行，请等待完成或先取消";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_039");
             return;
         }
 
         if (SelectedLoaderKind != ModLoaderKind.Vanilla && (!LoaderSupported || SelectedLoaderVersion is null))
         {
             StatusIsError = true;
-            StatusMessage = "当前加载器没有可用版本，请改选其他加载器或先刷新";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_048");
             return;
         }
 
@@ -2170,7 +2322,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             StatusIsError = true;
             StatusMessage = string.IsNullOrWhiteSpace(InstallNameError)
-                ? "请填写有效的版本名称"
+                ? Language.Get("Lang_MainWindowViewModel_049")
                 : InstallNameError;
             return;
         }
@@ -2187,7 +2339,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         IsInstalling = true;
         StatusIsError = false;
         target.IsBusy = true;
-        target.StatusText = "安装中…";
+        target.StatusText = Language.Get("Lang_MainWindowViewModel_050");
         InstallPercent = 0;
         InstallSizeText = string.Empty;
         InstallSpeedText = string.Empty;
@@ -2196,6 +2348,17 @@ public sealed class MainWindowViewModel : ViewModelBase
             ? $"正在安装 {minecraftVersion}"
             : $"正在安装 {minecraftVersion} + {loaderName} {SelectedLoaderVersion?.Version}";
         StatusMessage = InstallStageText;
+
+        DownloadTask downloadTask = _downloadManager.CreateTask(
+            string.IsNullOrWhiteSpace(installName) ? minecraftVersion : installName);
+        var trackedProgress = new UiProgress<InstallProgressInfo>(info =>
+        {
+            OnInstallProgressChanged(info);
+            ReportInstallProgress(downloadTask, info);
+        });
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, downloadTask.CancellationToken);
+        var downloadToken = linkedCts.Token;
 
         try
         {
@@ -2209,15 +2372,15 @@ public sealed class MainWindowViewModel : ViewModelBase
                         ? null
                         : SelectedLoaderVersion?.Version,
                     installName,
-                    _installProgress,
-                    cancellationToken)
+                    trackedProgress,
+                    downloadToken)
                 .ConfigureAwait(true);
 
             // 可选：一起下载 Fabric API 到该版本的 mods 文件夹。
             var fabricApiRelease = _recommendedFabricApi;
             if (SelectedLoaderKind == ModLoaderKind.Fabric && IncludeFabricApi && fabricApiRelease is not null)
             {
-                InstallStageText = $"正在下载 Fabric API {fabricApiRelease.VersionNumber}";
+                InstallStageText = Language.Format("Lang_MainWindowViewModel_115", fabricApiRelease.VersionNumber);
                 InstallPercent = 0;
                 StatusMessage = InstallStageText;
 
@@ -2231,7 +2394,7 @@ public sealed class MainWindowViewModel : ViewModelBase
                 });
 
                 var savedPath = await _fabricApiService
-                    .DownloadAsync(fabricApiRelease, modsFolder, downloadProgress, cancellationToken)
+                    .DownloadAsync(fabricApiRelease, modsFolder, downloadProgress, downloadToken)
                     .ConfigureAwait(true);
 
                 InstallFileText = Path.GetFileName(savedPath);
@@ -2253,26 +2416,27 @@ public sealed class MainWindowViewModel : ViewModelBase
             }
 
             target.IsInstalled = true;
-            target.StatusText = "安装完成";
+            target.StatusText = Language.Get("Lang_MainWindowViewModel_051");
 
             StatusIsError = false;
             StatusMessage = SelectedLoaderKind == ModLoaderKind.Vanilla
                 ? $"{installedVersionName} 安装完成，可以直接启动游戏"
                 : $"{installedVersionName} 安装完成，已切换到本地版本列表，可直接启动";
 
-            // 安装成功后回到本地启动页，方便直接点启动。
-            CurrentPageIndex = 0;
+            _downloadManager.CompleteTask(downloadTask.TaskId);
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "已取消安装";
-            target.StatusText = "已取消";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_052");
+            target.StatusText = Language.Get("Lang_MainWindowViewModel_053");
+            _downloadManager.CancelTask(downloadTask.TaskId);
         }
         catch (Exception ex)
         {
             StatusIsError = true;
-            StatusMessage = $"安装失败：{ex.Message}";
-            target.StatusText = "安装失败";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_088", ex.Message);
+            target.StatusText = Language.Get("Lang_MainWindowViewModel_054");
+            _downloadManager.FailTask(downloadTask.TaskId, ex.Message);
         }
         finally
         {
@@ -2290,7 +2454,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public void NotifyUnsupportedModpackDrop()
     {
         StatusIsError = true;
-        StatusMessage = "只支持拖入 .zip 或 .mrpack 整合包";
+        StatusMessage = Language.Get("Lang_MainWindowViewModel_055");
     }
 
     /// <summary>
@@ -2311,14 +2475,14 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (IsInstalling)
         {
             StatusIsError = true;
-            StatusMessage = "已有安装任务正在进行，请等待完成或先取消";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_039");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
         {
             StatusIsError = true;
-            StatusMessage = "找不到整合包文件，请重新拖入";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_056");
             return;
         }
 
@@ -2347,8 +2511,18 @@ public sealed class MainWindowViewModel : ViewModelBase
         InstallSizeText = string.Empty;
         InstallSpeedText = string.Empty;
         InstallFileText = Path.GetFileName(archivePath);
-        InstallStageText = "正在解析整合包…";
+        InstallStageText = Language.Get("Lang_MainWindowViewModel_057");
         StatusMessage = InstallStageText;
+
+        var downloadTask = _downloadManager.CreateTask(Path.GetFileName(archivePath));
+        var progress = new UiProgress<ModpackInstallProgress>(info =>
+        {
+            OnModpackInstallProgressChanged(info);
+            ReportModpackProgress(downloadTask, info);
+        });
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, downloadTask.CancellationToken);
+        var downloadToken = linkedCts.Token;
 
         try
         {
@@ -2359,9 +2533,8 @@ public sealed class MainWindowViewModel : ViewModelBase
             using var installer = new ModpackInstallService(_minecraftService, config);
             installer.LogWritten += AppendAppLog;
 
-            var progress = new UiProgress<ModpackInstallProgress>(OnModpackInstallProgressChanged);
             var result = await installer
-                .InstallAsync(archivePath, name, progress, cancellationToken)
+                .InstallAsync(archivePath, name, progress, downloadToken)
                 .ConfigureAwait(true);
 
             await RefreshLocalVersionsAsync().ConfigureAwait(true);
@@ -2385,26 +2558,28 @@ public sealed class MainWindowViewModel : ViewModelBase
                 : " " + result.LoaderVersion;
 
             StatusIsError = false;
-            StatusMessage = $"{result.InstanceName} 安装完成：" +
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_116", result.InstanceName) +
                             $"{result.MinecraftVersion} + {loaderText}{loaderVersionText}，" +
-                            $"已下载 {result.DownloadedFiles} 个文件，覆盖 {result.OverridesCopied} 个文件";
+                            Language.Format("Lang_MainWindowViewModel_117", result.DownloadedFiles, result.OverridesCopied);
 
-            InstallStageText = "整合包安装完成";
+            InstallStageText = Language.Get("Lang_MainWindowViewModel_058");
             InstallPercent = 100;
             InstallFileText = string.Empty;
-            CurrentPageIndex = 0;
+            _downloadManager.CompleteTask(downloadTask.TaskId);
         }
         catch (OperationCanceledException)
         {
             StatusIsError = false;
-            StatusMessage = "已取消整合包安装";
-            InstallStageText = "已取消整合包安装";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_059");
+            InstallStageText = Language.Get("Lang_MainWindowViewModel_059");
+            _downloadManager.CancelTask(downloadTask.TaskId);
         }
         catch (Exception ex)
         {
             StatusIsError = true;
-            StatusMessage = $"整合包安装失败：{ex.Message}";
-            InstallStageText = "整合包安装失败";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_118", ex.Message);
+            InstallStageText = Language.Get("Lang_MainWindowViewModel_060");
+            _downloadManager.FailTask(downloadTask.TaskId, ex.Message);
         }
         finally
         {
@@ -2435,31 +2610,22 @@ public sealed class MainWindowViewModel : ViewModelBase
         InstallSpeedText = string.Empty;
 
         if (progress.TotalFiles > 0)
-            InstallSizeText = $"{progress.CompletedFiles} / {progress.TotalFiles} 个文件";
+            InstallSizeText = Language.Format("Lang_MainWindowViewModel_119", progress.CompletedFiles, progress.TotalFiles);
         else
             InstallSizeText = string.Empty;
     }
 
     /// <summary>
-    /// 切换到模组下载页，并刷新目标实例与下载源状态。
-    /// </summary>
-    /// <summary>
-    /// 打开资源包下载页（页面切换会触发 <see cref="ResourcePackBrowserViewModel.IsActive"/> 刷新目标实例）。
+    /// 打开资源包下载页（下载中心二级页）。
     /// </summary>
     private Task ShowResourcePackPageAsync()
-    {
-        CurrentPageIndex = 5;
-        return Task.CompletedTask;
-    }
+        => OpenDownloadSubPageAsync(DownloadSubPageKind.ResourcePack);
 
     /// <summary>
-    /// 打开模组下载页。
+    /// 打开模组下载页（下载中心二级页）。
     /// </summary>
-    private async Task ShowModsPageAsync()
-    {
-        CurrentPageIndex = 4;
-        await ModBrowser.OnShownAsync().ConfigureAwait(true);
-    }
+    private Task ShowModsPageAsync()
+        => OpenDownloadSubPageAsync(DownloadSubPageKind.Mod);
 
     /// <summary>
     /// 下载并安装指定版本。
@@ -2471,13 +2637,13 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         if (IsInstalling)
         {
-            StatusMessage = "已有安装任务正在进行，请等待完成或先取消";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_039");
             return;
         }
 
         if (item.IsInstalled)
         {
-            StatusMessage = $"{item.Name} 已经安装，无需重复下载";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_120", item.Name);
             return;
         }
 
@@ -2489,23 +2655,33 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         IsInstalling = true;
         item.IsBusy = true;
-        item.StatusText = "准备下载…";
+        item.StatusText = Language.Get("Lang_MainWindowViewModel_061");
         InstallPercent = 0;
-        InstallStageText = $"正在安装 {item.Name}";
+        InstallStageText = Language.Format("Lang_MainWindowViewModel_121", item.Name);
         InstallSizeText = string.Empty;
         InstallSpeedText = string.Empty;
         InstallFileText = string.Empty;
-        StatusMessage = $"开始下载 {item.Name} …";
+        StatusMessage = Language.Format("Lang_MainWindowViewModel_122", item.Name);
+
+        var downloadTask = _downloadManager.CreateTask(item.Name);
+        var trackedProgress = new UiProgress<InstallProgressInfo>(info =>
+        {
+            OnInstallProgressChanged(info);
+            ReportInstallProgress(downloadTask, info);
+        });
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, downloadTask.CancellationToken);
+        var downloadToken = linkedCts.Token;
 
         try
         {
             await _minecraftService
-                .InstallAsync(item.Name, _installProgress, cancellationToken)
+                .InstallAsync(item.Name, trackedProgress, downloadToken)
                 .ConfigureAwait(true);
 
             item.IsInstalled = true;
-            item.StatusText = "安装完成";
-            StatusMessage = $"{item.Name} 安装完成，可以启动游戏了";
+            item.StatusText = Language.Get("Lang_MainWindowViewModel_051");
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_123", item.Name);
 
             // 同步在线列表中同名条目的安装状态。
             foreach (var online in OnlineVersions.Where(v => v.Name == item.Name))
@@ -2515,16 +2691,19 @@ public sealed class MainWindowViewModel : ViewModelBase
             SelectedLocalVersion = GetAllLocalVersions()
                                        .FirstOrDefault(v => v.Name == item.Name)
                                    ?? SelectedLocalVersion;
+            _downloadManager.CompleteTask(downloadTask.TaskId);
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = $"已取消安装 {item.Name}";
-            item.StatusText = "已取消";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_124", item.Name);
+            item.StatusText = Language.Get("Lang_MainWindowViewModel_053");
+            _downloadManager.CancelTask(downloadTask.TaskId);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"安装 {item.Name} 失败：{ex.Message}";
-            item.StatusText = "安装失败";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_125", item.Name, ex.Message);
+            item.StatusText = Language.Get("Lang_MainWindowViewModel_054");
+            _downloadManager.FailTask(downloadTask.TaskId, ex.Message);
         }
         finally
         {
@@ -2544,19 +2723,25 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (item is null)
         {
             StatusIsError = false;
-            StatusMessage = "请先选择一个版本";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_062");
             return;
         }
 
         if (IsGameRunning)
         {
-            StatusMessage = "游戏已经在运行中";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_063");
             return;
         }
 
         if (IsInstalling)
         {
-            StatusMessage = "安装任务进行中，请稍后再启动游戏";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_064");
+            return;
+        }
+
+        if (IsLaunchInProgress)
+        {
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_065");
             return;
         }
 
@@ -2568,17 +2753,22 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         item.IsBusy = true;
         GameLogs.Clear();
+        ClearGameOutputBuffer();
         StatusIsError = false;
 
         try
         {
+            // 启动流程本身是互斥的：一旦开始，其他版本卡片同步变灰。
+            // 这个状态只影响启动按钮，不影响搜索、下载、列表刷新等无关控件。
+            IsLaunchInProgress = true;
+
             // ---------- 第 1 步：准备账号会话（先做，账号无效时不必浪费时间校验文件）----------
             CmlLib.Core.Auth.MSession? premiumSession = null;
 
             if (UseMicrosoftAccount)
             {
-                item.StatusText = "验证正版账号…";
-                StatusMessage = $"正在验证微软账号 {SelectedMicrosoftAccount?.Name ?? string.Empty} …";
+                item.StatusText = Language.Get("Lang_MainWindowViewModel_066");
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_126", SelectedMicrosoftAccount?.Name ?? string.Empty);
 
                 try
                 {
@@ -2589,13 +2779,13 @@ public sealed class MainWindowViewModel : ViewModelBase
                 catch (Exception ex)
                 {
                     StatusIsError = true;
-                    StatusMessage = $"微软账号验证失败：{ex.Message}";
-                    MicrosoftLoginStatus = $"验证失败：{ex.Message}";
+                    StatusMessage = Language.Format("Lang_MainWindowViewModel_127", ex.Message);
+                    MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_128", ex.Message);
                     return;
                 }
 
-                MicrosoftLoginStatus = $"已登录：{premiumSession.Username}";
-                StatusMessage = $"微软账号 {premiumSession.Username} 验证通过";
+                MicrosoftLoginStatus = Language.Format("Lang_MainWindowViewModel_129", premiumSession.Username);
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_130", premiumSession.Username);
             }
             else
             {
@@ -2612,9 +2802,9 @@ public sealed class MainWindowViewModel : ViewModelBase
                 InstallSizeText = string.Empty;
                 InstallSpeedText = string.Empty;
                 InstallFileText = string.Empty;
-                InstallStageText = $"正在校验 {item.Name} 的文件与 Java 运行时";
-                item.StatusText = "校验文件…";
-                StatusMessage = $"正在校验 {item.Name} 的游戏文件（缺失文件会自动下载，可能需要几分钟）…";
+                InstallStageText = Language.Format("Lang_MainWindowViewModel_131", item.Name);
+                item.StatusText = Language.Get("Lang_MainWindowViewModel_067");
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_132", item.Name);
 
                 await _minecraftService
                     .InstallAsync(item.Name, _installProgress, cancellationToken)
@@ -2624,8 +2814,8 @@ public sealed class MainWindowViewModel : ViewModelBase
             }
 
             // ---------- 第 3 步：解析并校验 Java 运行时 ----------
-            item.StatusText = "解析 Java…";
-            StatusMessage = $"正在解析 {item.Name} 所需的 Java 运行时…";
+            item.StatusText = Language.Get("Lang_MainWindowViewModel_068");
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_133", item.Name);
 
             var javaRuntime = await ResolveJavaRuntimeForLaunchAsync(item.Name, cancellationToken)
                 .ConfigureAwait(true);
@@ -2639,7 +2829,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             {
                 PlayerName = NormalizePlayerName(PlayerName),
                 JavaPath = javaRuntime?.Path,
-                MaxMemoryMb = MaxMemoryMb,
+                MaxMemoryMb = GetVersionMemoryMb(item.Name),
                 WindowWidth = 1280,
                 WindowHeight = 720,
                 // 文件已在第 1 步校验，这里不再重复校验。
@@ -2649,11 +2839,52 @@ public sealed class MainWindowViewModel : ViewModelBase
                 Session = premiumSession,
             };
 
-            item.StatusText = "启动中…";
+            var actualGameDirectory =
+                !string.IsNullOrWhiteSpace(request.InstanceDirectory) &&
+                Directory.Exists(request.InstanceDirectory)
+                    ? request.InstanceDirectory
+                    : _minecraftService.GameDirectory;
+
+            // 原版离线皮肤注入：只在离线账号、且版本 <= 1.19.2 时由注入器处理。
+            if (!UseMicrosoftAccount)
+            {
+                try
+                {
+                    await OfflineSkinInjector
+                        .ApplyAsync(
+                            item.Name,
+                            actualGameDirectory,
+                            OfflineSkinMode,
+                            OfflineSkinMojangId,
+                            OfflineSkinCustomPath,
+                            AppendAppLog,
+                            cancellationToken)
+                        .ConfigureAwait(true);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    // 皮肤只是附加功能，注入失败不能阻止游戏启动，但必须留下明确日志。
+                    AppendAppLog("[皮肤] 注入离线皮肤失败，本次按原版皮肤启动：" + ex.Message);
+                }
+            }
+
+            item.StatusText = Language.Get("Lang_MainWindowViewModel_069");
             IsGameRunning = true;
+
+            // 联机页已经拿到 Terracotta 暴露的本地地址时，把地址带进启动提示，
+            // 方便玩家启动后直接在“多人游戏”里连接（不修改游戏文件、不注入进程）。
+            var multiplayerAddress = Multiplayer.ServerAddress;
+            var multiplayerHint = string.IsNullOrWhiteSpace(multiplayerAddress)
+                ? string.Empty
+                : Language.Format("Lang_MainWindowViewModel_134", multiplayerAddress);
+
             StatusMessage = premiumSession is null
-                ? $"正在启动 {item.Name}（离线账号 {request.PlayerName}，Java {javaRuntime?.MajorVersion}）…"
-                : $"正在启动 {item.Name}（正版账号 {premiumSession.Username}，Java {javaRuntime?.MajorVersion}）…";
+                ? Language.Format("Lang_MainWindowViewModel_135", item.Name, request.PlayerName, javaRuntime?.MajorVersion, multiplayerHint)
+                : Language.Format("Lang_MainWindowViewModel_136", item.Name, premiumSession.Username, javaRuntime?.MajorVersion, multiplayerHint);
 
             var startedAt = DateTime.UtcNow;
             var exitCode = await _minecraftService
@@ -2662,46 +2893,39 @@ public sealed class MainWindowViewModel : ViewModelBase
 
             var runningSeconds = (DateTime.UtcNow - startedAt).TotalSeconds;
 
-            // 进程极短时间内退出通常意味着启动失败（例如 Java 不可用、jar 损坏等）。
-            if (exitCode != 0 && runningSeconds < 30)
+            // 任何非零退出码都先做日志诊断；此时进程已经完全退出，latest.log 不再被 Java 锁定。
+            if (exitCode != 0)
             {
                 StatusIsError = true;
-                var javaHint = OperatingSystem.IsWindows()
-                    ? "常见原因：Java 版本不匹配、Java 运行时损坏或游戏文件缺失。"
-                    : "常见原因：Java 路径无效、Java 版本过低或运行时缺少依赖。";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_137", runningSeconds, exitCode);
 
-                StatusMessage =
-                    $"启动失败：游戏进程在 {runningSeconds:0.0} 秒后退出（退出码 {exitCode}）。" + javaHint;
-
-                AppendAppLog(
-                    $"[DPL] 游戏启动后 {runningSeconds:0.0} 秒退出，退出码 {exitCode}。{javaHint}");
-
-                await ShowLaunchFailureDialogAsync(
-                        "游戏启动失败",
-                        $"游戏启动后很快就退出了。\n\n{javaHint}\n\n" +
-                        "点击“查看详细日志”可打开 latest.log 所在文件夹，把日志提供给开发者。")
+                var diagnosis = await GameCrashDiagnosisService
+                    .DiagnoseAsync(actualGameDirectory, SnapshotGameOutput(), cancellationToken)
                     .ConfigureAwait(true);
+
+                AppendAppLog($"崩溃诊断：{diagnosis.Cause}；建议：{diagnosis.Suggestion}");
+                await ShowCrashDiagnosticsDialogAsync(diagnosis).ConfigureAwait(true);
             }
             else
             {
-                StatusMessage = $"游戏已退出（退出码 {exitCode}，运行 {FormatDuration(runningSeconds)}）";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_140", exitCode, FormatDuration(runningSeconds));
             }
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = $"已取消启动 {item.Name}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_141", item.Name);
         }
         catch (Exception ex)
         {
             StatusIsError = true;
-            StatusMessage = $"启动 {item.Name} 失败：{ex.Message}";
-            AppendAppLog($"[DPL] 启动失败：{ex.Message}");
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_142", item.Name, ex.Message);
+            AppendAppLog(Language.Format("Lang_MainWindowViewModel_143", ex.Message));
 
             await ShowLaunchFailureDialogAsync(
-                    "游戏启动失败",
-                    $"启动 {item.Name} 时发生错误：\n{ex.Message}\n\n" +
-                    "常见原因：Java 版本不匹配、Java 路径无效或游戏文件损坏。\n" +
-                    "点击“查看详细日志”可打开 latest.log 所在文件夹。")
+                    Language.Get("Lang_MainWindowViewModel_072"),
+                    Language.Format("Lang_MainWindowViewModel_144", item.Name, ex.Message) +
+                    Language.Get("Lang_MainWindowViewModel_074") +
+                    Language.Get("Lang_MainWindowViewModel_075"))
                 .ConfigureAwait(true);
         }
         finally
@@ -2713,6 +2937,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             InstallPercent = 0;
             _activeCts?.Dispose();
             _activeCts = null;
+            IsLaunchInProgress = false;
         }
     }
 
@@ -2724,7 +2949,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (_activeCts is null || _activeCts.IsCancellationRequested)
             return;
 
-        StatusMessage = "正在取消当前任务…";
+        StatusMessage = Language.Get("Lang_MainWindowViewModel_076");
         _activeCts.Cancel();
     }
 
@@ -2764,7 +2989,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
             if (existing is not null)
             {
-                AppendAppLog($"[Java] 使用 Java {existing.MajorVersion}：{existing.Path}");
+                AppendAppLog(Language.Format("Lang_MainWindowViewModel_145", existing.MajorVersion, existing.Path));
                 return existing;
             }
         }
@@ -2779,7 +3004,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         if (compatible is not null)
         {
-            AppendAppLog($"[Java] 使用 Java {compatible.MajorVersion}：{compatible.Path}");
+            AppendAppLog(Language.Format("Lang_MainWindowViewModel_145", compatible.MajorVersion, compatible.Path));
             return compatible;
         }
 
@@ -2787,7 +3012,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             await PromptManualJavaDownloadAsync(
                     requiredMajor,
-                    "设置中已关闭“自动下载缺失的 Java”")
+                    Language.Get("Lang_MainWindowViewModel_077"))
                 .ConfigureAwait(true);
             return null;
         }
@@ -2797,7 +3022,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         InstallSizeText = string.Empty;
         InstallSpeedText = string.Empty;
         InstallFileText = string.Empty;
-        InstallStageText = $"正在下载 Java {requiredMajor} 运行时…";
+        InstallStageText = Language.Format("Lang_MainWindowViewModel_146", requiredMajor);
         StatusMessage = InstallStageText;
         StatusIsError = false;
 
@@ -2808,9 +3033,9 @@ public sealed class MainWindowViewModel : ViewModelBase
                 .ConfigureAwait(true);
 
             await RefreshJavaCandidatesAsync().ConfigureAwait(true);
-            InstallStageText = $"Java {requiredMajor} 运行时已就绪";
+            InstallStageText = Language.Format("Lang_MainWindowViewModel_147", requiredMajor);
             StatusMessage = InstallStageText;
-            AppendAppLog($"[Java] 已安装 Java {installed.MajorVersion}：{installed.Path}");
+            AppendAppLog(Language.Format("Lang_MainWindowViewModel_148", installed.MajorVersion, installed.Path));
             return installed;
         }
         catch (OperationCanceledException)
@@ -2819,7 +3044,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            AppendAppLog($"[Java] 自动下载失败：{ex.Message}");
+            AppendAppLog(Language.Format("Lang_MainWindowViewModel_149", ex.Message));
             await PromptManualJavaDownloadAsync(requiredMajor, ex.Message).ConfigureAwait(true);
             return null;
         }
@@ -2837,34 +3062,34 @@ public sealed class MainWindowViewModel : ViewModelBase
     private async Task PromptManualJavaDownloadAsync(int requiredMajor, string reason)
     {
         StatusIsError = true;
-        StatusMessage = $"自动下载 Java {requiredMajor} 失败：{reason}";
-
-        var owner = (Window?)null;
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            owner = desktop.MainWindow;
-
-        if (owner is null)
-            return;
+        StatusMessage = Language.Format("Lang_MainWindowViewModel_150", requiredMajor, reason);
 
         var confirmed = await ConfirmDialog.ShowAsync(
-                owner,
-                "Java 自动下载失败",
-                $"自动下载 Java {requiredMajor} 运行时失败。\n\n{reason}\n\n" +
-                "是否前往 Oracle 官网手动下载？\n下载完成后，请在设置中手动指定 java.exe 路径。",
-                "前往下载",
-                "取消")
+                Language.Get("Lang_MainWindowViewModel_078"),
+                Language.Format("Lang_MainWindowViewModel_151", requiredMajor, reason) +
+                Language.Get("Lang_MainWindowViewModel_079"),
+                Language.Get("Lang_MainWindowViewModel_080"),
+                Language.Get("Lang_MicrosoftLoginDialog_011"))
             .ConfigureAwait(true);
 
         if (!confirmed)
         {
-            StatusMessage = $"未安装 Java {requiredMajor}，已取消启动";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_152", requiredMajor);
             return;
         }
 
         SystemIntegration.OpenUrl("https://www.oracle.com/java/technologies/downloads/");
         StatusMessage =
-            "已打开 Oracle Java 下载页。下载并安装后，请在“设置”中手动指定 java.exe 路径。";
-        AppendAppLog("[Java] 已打开 Oracle 官方下载页");
+            Language.Get("Lang_MainWindowViewModel_081");
+        AppendAppLog(Language.Get("Lang_MainWindowViewModel_082"));
+    }
+
+    /// <summary>
+    /// 游戏崩溃诊断弹窗：展示可能原因、建议和关键堆栈，并提供日志/复制入口。
+    /// </summary>
+    private async Task ShowCrashDiagnosticsDialogAsync(GameCrashDiagnosis diagnosis)
+    {
+        await CrashDiagnosticsDialog.ShowAsync(diagnosis).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -2872,15 +3097,8 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </summary>
     private async Task ShowLaunchFailureDialogAsync(string title, string message)
     {
-        var owner = (Window?)null;
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            owner = desktop.MainWindow;
-
-        if (owner is null)
-            return;
-
         var openLogs = await ConfirmDialog
-            .ShowAsync(owner, title, message, "查看详细日志", "关闭")
+            .ShowAsync(title, message, Language.Get("Lang_MainWindowViewModel_083"), Language.Get("Lang_MainWindow_005"))
             .ConfigureAwait(true);
 
         if (openLogs)
@@ -2902,7 +3120,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             return null;
 
         var directory = _minecraftService.GetVersionDirectory(versionName);
-        AppendAppLog($"[DPL] 版本隔离：游戏目录 = {directory}");
+        AppendAppLog(Language.Format("Lang_MainWindowViewModel_153", directory));
         return directory;
     }
 
@@ -2911,8 +3129,8 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </summary>
     private static string FormatDuration(double seconds)
         => seconds < 60
-            ? $"{seconds:0.0} 秒"
-            : $"{seconds / 60:0.0} 分钟";
+            ? Language.Format("Lang_MainWindowViewModel_154", seconds)
+            : Language.Format("Lang_MainWindowViewModel_155", seconds / 60);
 
     /// <summary>
     /// 选择新的游戏目录并刷新版本列表。
@@ -2922,7 +3140,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (FilePicker is null)
             return;
 
-        var directory = await FilePicker.PickFolderAsync("选择 .minecraft 游戏目录").ConfigureAwait(true);
+        var directory = await FilePicker.PickFolderAsync(Language.Get("Lang_MainWindowViewModel_084")).ConfigureAwait(true);
         if (!string.IsNullOrWhiteSpace(directory))
             await ChangeGameDirectoryAsync(directory).ConfigureAwait(true);
     }
@@ -2954,7 +3172,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             return;
 
         var directory = await FilePicker
-            .PickFolderAsync("选择 Java 运行库存储位置")
+            .PickFolderAsync(Language.Get("Lang_MainWindowViewModel_085"))
             .ConfigureAwait(true);
 
         if (string.IsNullOrWhiteSpace(directory))
@@ -2962,7 +3180,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         JavaRuntimeDirectory = directory;
         SaveSettings();
-        StatusMessage = $"Java 运行库位置已设置为：{directory}";
+        StatusMessage = Language.Format("Lang_MainWindowViewModel_156", directory);
     }
 
     /// <summary>
@@ -2980,7 +3198,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            StatusMessage = $"无法使用该目录：{ex.Message}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_157", ex.Message);
             return;
         }
 
@@ -3006,7 +3224,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
 
         if (!SystemIntegration.OpenDirectory(GameDirectory))
-            StatusMessage = $"无法打开目录：{GameDirectory}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_158", GameDirectory);
     }
 
     /// <summary>
@@ -3017,7 +3235,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (FilePicker is null)
             return;
 
-        var directory = await FilePicker.PickFolderAsync("选择版本目录（versions）").ConfigureAwait(true);
+        var directory = await FilePicker.PickFolderAsync(Language.Get("Lang_MainWindowViewModel_086")).ConfigureAwait(true);
         if (!string.IsNullOrWhiteSpace(directory))
             await ChangeVersionsDirectoryAsync(directory).ConfigureAwait(true);
     }
@@ -3037,7 +3255,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             }
             catch (Exception ex)
             {
-                StatusMessage = $"无法使用该版本目录：{ex.Message}";
+                StatusMessage = Language.Format("Lang_MainWindowViewModel_159", ex.Message);
                 return;
             }
         }
@@ -3049,8 +3267,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         await RefreshLocalVersionsAsync().ConfigureAwait(true);
 
         StatusMessage = string.IsNullOrWhiteSpace(directory)
-            ? $"已恢复默认版本目录：{VersionsDirectoryText}"
-            : $"已切换版本目录：{directory}";
+            ? Language.Format("Lang_MainWindowViewModel_160", VersionsDirectoryText)
+            : Language.Format("Lang_MainWindowViewModel_161", directory);
     }
 
     /// <summary>
@@ -3070,7 +3288,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
 
         if (!SystemIntegration.OpenDirectory(directory))
-            StatusMessage = $"无法打开版本目录：{directory}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_162", directory);
     }
 
     /// <summary>
@@ -3081,7 +3299,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(versionName))
         {
-            StatusMessage = "请先选择一个版本";
+            StatusMessage = Language.Get("Lang_MainWindowViewModel_062");
             return;
         }
 
@@ -3089,14 +3307,14 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         if (!Directory.Exists(directory))
         {
-            StatusMessage = $"版本文件夹不存在：{directory}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel.VersionSettings_003", directory);
             return;
         }
 
         if (SystemIntegration.OpenDirectory(directory))
-            StatusMessage = $"已打开版本文件夹：{directory}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_163", directory);
         else
-            StatusMessage = $"无法打开版本文件夹：{directory}";
+            StatusMessage = Language.Format("Lang_MainWindowViewModel_164", directory);
     }
 
     /// <summary>
@@ -3114,7 +3332,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             var info = await JavaRuntimeProbe.ProbeAsync(raw.Path).ConfigureAwait(true);
 
             var displayName = info is null
-                ? $"{raw.DisplayName}（不可用）"
+                ? Language.Format("Lang_MainWindowViewModel_165", raw.DisplayName)
                 : $"{raw.DisplayName}（Java {info.MajorVersion}）";
 
             JavaCandidates.Add(new JavaCandidate(raw.Path, displayName)
@@ -3171,14 +3389,14 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(info.CurrentFile))
         {
             InstallFileText = info.TotalTasks > 0
-                ? $"{info.ProgressedTasks} / {info.TotalTasks} 个文件"
+                ? Language.Format("Lang_MainWindowViewModel_119", info.ProgressedTasks, info.TotalTasks)
                 : string.Empty;
         }
         else
         {
             var fileName = Path.GetFileName(info.CurrentFile);
             InstallFileText = info.TotalTasks > 0
-                ? $"{info.ProgressedTasks} / {info.TotalTasks} 个文件 · {fileName}"
+                ? Language.Format("Lang_MainWindowViewModel_166", info.ProgressedTasks, info.TotalTasks, fileName)
                 : fileName;
         }
     }
@@ -3188,7 +3406,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </summary>
     /// <param name="message">镜像处理器给出的一行说明。</param>
     private void AppendMirrorLog(string message)
-        => AppendAppLog(string.IsNullOrWhiteSpace(message) ? "[镜像] " : $"[镜像] {message}");
+        => AppendAppLog(string.IsNullOrWhiteSpace(message) ? Language.Get("Lang_MainWindowViewModel_087") : Language.Format("Lang_MainWindowViewModel_167", message));
 
     /// <summary>
     /// 追加一行启动器日志（网络 / 下载 / 模组搜索等），写进独立的 <see cref="AppLogs"/>。
@@ -3218,6 +3436,13 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         LauncherLogWriter.Write("[GAME] " + line);
 
+        lock (_gameOutputSync)
+        {
+            _gameOutputBuffer.Add(line);
+            if (_gameOutputBuffer.Count > MaxGameOutputBufferLines)
+                _gameOutputBuffer.RemoveRange(0, _gameOutputBuffer.Count - MaxGameOutputBufferLines);
+        }
+
         Dispatcher.UIThread.Post(() =>
         {
             GameLogs.Add(line);
@@ -3226,21 +3451,37 @@ public sealed class MainWindowViewModel : ViewModelBase
         }, DispatcherPriority.Background);
     }
 
+    private void ClearGameOutputBuffer()
+    {
+        lock (_gameOutputSync)
+            _gameOutputBuffer.Clear();
+    }
+
+    private IReadOnlyList<string> SnapshotGameOutput()
+    {
+        lock (_gameOutputSync)
+            return _gameOutputBuffer.ToArray();
+    }
+
     /// <summary>
     /// 规范化离线会话名称：仅保留字母、数字和下划线，长度限制为 3 ~ 16。
     /// </summary>
-    private static string NormalizePlayerName(string? name)
+    private static string NormalizeOfflineName(string? name)
     {
         var cleaned = new string((name ?? string.Empty)
             .Where(c => char.IsLetterOrDigit(c) || c == '_')
             .ToArray());
 
-        if (cleaned.Length == 0)
-            cleaned = "Steve";
         if (cleaned.Length > 16)
             cleaned = cleaned[..16];
 
         return cleaned;
+    }
+
+    private static string NormalizePlayerName(string? name)
+    {
+        var cleaned = NormalizeOfflineName(name);
+        return cleaned.Length == 0 ? "Steve" : cleaned;
     }
 
     /// <summary>
@@ -3249,7 +3490,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private AsyncRelayCommand CreateCommand(Func<object?, Task> execute)
         => new(execute, _ => !IsBusy && !IsInstalling)
         {
-            ErrorHandler = ex => StatusMessage = $"操作失败：{ex.Message}",
+            ErrorHandler = ex => StatusMessage = Language.Format("Lang_MainWindowViewModel_168", ex.Message),
         };
 
     /// <summary>

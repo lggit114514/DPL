@@ -1,11 +1,39 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DPL.Controls"
              xmlns:vm="using:DPL.ViewModels"
              xmlns:models="using:DPL.Models"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:liquid="using:LiquidGlassAvaloniaUI"
              x:Class="DPL.Views.LocalLaunchView"
-             x:DataType="vm:MainWindowViewModel">
+             x:DataType="vm:MainWindowViewModel"
+             controls:EntranceTrigger.Enabled="True">
 
   <UserControl.Resources>
+    <!-- 账号模式按钮：模板固定透明，悬浮/按下不出现任何背景或边框 -->
+    <ControlTheme x:Key="AccountModeButtonTheme" TargetType="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Root"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
     <!-- 收藏 / 全部两个列表共用同一张版本卡片 -->
     <DataTemplate x:Key="VersionItemTemplate" x:DataType="vm:VersionItemViewModel">
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="14,10">
@@ -49,15 +77,14 @@
                   Command="{Binding OpenFolderCommand}"
                   IsVisible="{Binding OpenFolderVisible}"
                   VerticalAlignment="Center"
-                  ToolTip.Tip="打开此版本的文件夹">
-            <Path Data="M2,4.5 H6.2 L7.6,6.3 H14 V13 H2 Z"
-                  Fill="{DynamicResource TextSecondaryBrush}"
-                  Width="13" Height="13" Stretch="Uniform" />
+                  ToolTip.Tip="{DynamicResource Lang_LocalLaunchView_001}">
+            <material:MaterialIcon Kind="Cog" Width="15" Height="15"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
           </Button>
-          <Button Theme="{StaticResource PrimaryButtonTheme}" Content="启动"
+          <Button Theme="{StaticResource PrimaryButtonTheme}" Content="{DynamicResource Lang_LocalLaunchView_002}"
                   Command="{Binding LaunchCommand}"
                   IsVisible="{Binding LaunchButtonVisible}"
-                  IsEnabled="{Binding IsIdle}"
+                  IsEnabled="{Binding IsLaunchEnabled}"
                   VerticalAlignment="Center"
                   Padding="16,6" FontSize="11.5" />
         </StackPanel>
@@ -79,25 +106,116 @@
         <ScaleTransform ScaleY="-1" />
       </Setter>
     </Style>
+
+    <!-- 账号头像悬浮菜单：高度从 0 平滑展开，位于头像与名字之间，避免覆盖名字 -->
+    <Style Selector="Border.accountAvatarHost Border.accountHoverMenu">
+      <Setter Property="MaxHeight" Value="0" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="MaxHeight" Duration="0:0:0.22" Easing="CubicEaseOut" />
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.accountAvatarHost:pointerover Border.accountHoverMenu">
+      <Setter Property="MaxHeight" Value="58" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- 外层胶囊：白色 / 深色沿用主题描边；浅蓝、浅粉改用干净的高光边 -->
+    <Style Selector="Border.accountModeShell">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccountModeBorderBrush}" />
+    </Style>
+    <Style Selector="Border.accountModeShell.glass">
+      <Setter Property="BorderBrush" Value="#40FFFFFF" />
+    </Style>
+
+    <!-- 外层液态玻璃：常规主题保留原 Tint；浅蓝、浅粉彻底去色，只留折射与边框 -->
+    <Style Selector="liquid|LiquidGlassSurface.accountModeSurface">
+      <Setter Property="TintColor" Value="{DynamicResource AccountModeTintColor}" />
+      <Setter Property="SurfaceColor" Value="{DynamicResource AccountModeSurfaceColor}" />
+      <Setter Property="BackdropOpacity" Value="0.7" />
+    </Style>
+    <Style Selector="liquid|LiquidGlassSurface.accountModeSurface.glass">
+      <Setter Property="TintColor" Value="Transparent" />
+      <Setter Property="SurfaceColor" Value="Transparent" />
+      <Setter Property="BackdropOpacity" Value="1.0" />
+    </Style>
+
+    <!-- 文字：颜色由主题字典提供；不加阴影、不加透明度、不改变字重 -->
+    <Style Selector="TextBlock.accountModeText">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="Foreground" Value="{DynamicResource AccountModeTextBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.accountModeText.active">
+      <Setter Property="Foreground" Value="{DynamicResource AccountModeActiveTextBrush}" />
+    </Style>
+
+    <!-- Thumb 用 Margin 过渡实现平滑滑动（Grid 内容宽度约 280，左/右各 140） -->
+    <Style Selector="liquid|LiquidGlassInteractiveSurface.accountModeThumb">
+      <Setter Property="Width" Value="132" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+      <Setter Property="TintColor" Value="{DynamicResource AccountModeThumbTintColor}" />
+      <Setter Property="SurfaceColor" Value="{DynamicResource AccountModeThumbSurfaceColor}" />
+      <Setter Property="BackdropOpacity" Value="0.9" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <ThicknessTransition Property="Margin"
+                               Duration="0:0:0.25"
+                               Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="liquid|LiquidGlassInteractiveSurface.accountModeThumb.microsoft">
+      <Setter Property="Margin" Value="144,0,0,0" />
+    </Style>
+    <Style Selector="liquid|LiquidGlassInteractiveSurface.accountModeThumb.glass">
+      <Setter Property="TintColor" Value="Transparent" />
+      <Setter Property="SurfaceColor" Value="Transparent" />
+      <Setter Property="BackdropOpacity" Value="1.0" />
+    </Style>
+
+    <!-- 选中态滑块的内描边：普通主题为深灰边；浅蓝 / 浅粉用白色高光边 + 10% 主题色填充 -->
+    <Style Selector="Border.accountModeThumbEdge">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccountModeThumbBorderBrush}" />
+    </Style>
+    <Style Selector="Border.accountModeThumbEdge.glass">
+      <Setter Property="BorderBrush" Value="#66FFFFFF" />
+    </Style>
+    <Style Selector="Border.accountModeThumbEdge.glass.blueGlass">
+      <Setter Property="Background" Value="#1A60C8FF" />
+    </Style>
+    <Style Selector="Border.accountModeThumbEdge.glass.pinkGlass">
+      <Setter Property="Background" Value="#1AFF9EC4" />
+    </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,*" Margin="24,14,24,14">
 
     <!-- ==================== 页面标题 ==================== -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16" Classes="stagger step1">
       <StackPanel Spacing="5">
-        <TextBlock Text="本地游戏库" Classes="pageTitle" />
+        <TextBlock Text="{DynamicResource Lang_LocalLaunchView_003}" Classes="pageTitle" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="{Binding LocalCountText}" Classes="secondary" FontSize="12" />
           <TextBlock Text="·" Classes="muted" FontSize="12" />
-          <TextBlock Text="选择版本后即可启动游戏" Classes="muted" FontSize="12" />
+          <TextBlock Text="{DynamicResource Lang_LocalLaunchView_004}" Classes="muted" FontSize="12" />
         </StackPanel>
       </StackPanel>
 
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <Button Theme="{StaticResource GhostButtonTheme}" Content="刷新列表"
+        <Button Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_LocalLaunchView_005}"
                 Command="{Binding RefreshLocalVersionsCommand}" />
-        <Button Theme="{StaticResource PrimaryButtonTheme}" Content="下载版本"
+        <Button Theme="{StaticResource PrimaryButtonTheme}" Content="{DynamicResource Lang_LocalLaunchView_006}"
                 Command="{Binding ShowDownloadPageCommand}" />
       </StackPanel>
     </Grid>
@@ -113,7 +231,8 @@
           <StackPanel Spacing="14">
 
             <!-- ==================== 收藏区块 ==================== -->
-            <Border IsVisible="{Binding HasFavoriteLocalVersions}"
+            <Border Classes="stagger step2"
+                    IsVisible="{Binding HasFavoriteLocalVersions}"
                     Background="{DynamicResource GroupContainerBackground}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
@@ -146,7 +265,7 @@
                         </Path.Transitions>
                       </Path>
                     </Border>
-                    <TextBlock Grid.Column="1" Text="收藏的版本"
+                    <TextBlock Grid.Column="1" Text="{DynamicResource Lang_LocalLaunchView_007}"
                                FontSize="14" FontWeight="SemiBold"
                                Margin="10,0,0,0" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding FavoriteCountText}"
@@ -183,7 +302,8 @@
             </Border>
 
             <!-- ==================== 全部版本区块 ==================== -->
-            <Border IsVisible="{Binding HasLocalVersions}"
+            <Border Classes="stagger step3"
+                    IsVisible="{Binding HasLocalVersions}"
                     Background="{DynamicResource GroupContainerBackground}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
@@ -216,7 +336,7 @@
                         </Path.Transitions>
                       </Path>
                     </Border>
-                    <TextBlock Grid.Column="1" Text="全部版本"
+                    <TextBlock Grid.Column="1" Text="{DynamicResource Lang_LocalLaunchView_008}"
                                FontSize="14" FontWeight="SemiBold"
                                Margin="10,0,0,0" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding AllCountText}"
@@ -264,114 +384,217 @@
                   Width="18" Height="18" Stretch="Uniform"
                   HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <TextBlock Text="还没有安装任何游戏版本" FontSize="15" FontWeight="SemiBold"
+          <TextBlock Text="{DynamicResource Lang_LocalLaunchView_009}" FontSize="15" FontWeight="SemiBold"
                      HorizontalAlignment="Center" Margin="0,4,0,0" />
-          <TextBlock Text="前往“下载游戏”安装 Minecraft，安装完成后会自己出现在这里"
+          <TextBlock Text="{DynamicResource Lang_LocalLaunchView_010}"
                      Classes="muted" FontSize="11.5" HorizontalAlignment="Center"
                      MaxWidth="360" TextAlignment="Center" TextWrapping="Wrap" />
-          <Button Theme="{StaticResource PrimaryButtonTheme}" Content="去下载Minecraft"
+          <Button Theme="{StaticResource PrimaryButtonTheme}" Content="{DynamicResource Lang_LocalLaunchView_011}"
                   Command="{Binding ShowDownloadPageCommand}"
                   HorizontalAlignment="Center" Margin="0,8,0,0" />
         </StackPanel>
       </Grid>
 
-      <!-- 右侧启动设置面板 -->
-      <Border Grid.Column="1"
+      <!-- 右侧账号专属管理区 -->
+      <Border Grid.Column="1" Classes="stagger step4"
               Background="{DynamicResource CardBackgroundBrush}"
               BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-              CornerRadius="14" Padding="18">
-        <Grid RowDefinitions="Auto,Auto,*">
+              CornerRadius="14" Padding="22,20">
+        <Grid RowDefinitions="Auto,*,Auto">
 
-          <StackPanel Grid.Row="0" Spacing="2">
-            <TextBlock Text="已选版本" Classes="fieldLabel" />
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="{Binding SelectedVersionText}" FontSize="19" FontWeight="Bold"
-                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-              <Button Grid.Column="1" Theme="{StaticResource GhostButtonTheme}"
-                      Command="{Binding OpenSelectedVersionFolderCommand}"
-                      IsEnabled="{Binding HasSelectedVersion}"
-                      Content="版本文件夹" Padding="10,4" FontSize="10.5"
-                      VerticalAlignment="Center" ToolTip.Tip="在文件管理器中打开该版本的文件夹" />
-            </Grid>
+          <StackPanel Grid.Row="0" Spacing="10">
+            <TextBlock Text="{DynamicResource Lang_LocalLaunchView_012}" Classes="fieldLabel" />
 
-            <!-- 账号快速切换：离线名称与已登录的微软正版账号都在这里 -->
-            <TextBlock Text="账号" Classes="fieldLabel" Margin="0,8,0,0" />
-            <Grid ColumnDefinitions="*,Auto">
-              <ComboBox ItemsSource="{Binding Accounts}"
-                        SelectedItem="{Binding SelectedAccount, Mode=TwoWay}"
-                        PlaceholderText="选择账号">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:AccountProfile">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="4"
-                              Padding="5,1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding KindText}" FontSize="9"
-                                   Foreground="{DynamicResource AccentBrush}" />
-                      </Border>
-                      <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <Button Grid.Column="1" Theme="{StaticResource GhostButtonTheme}" Content="账号设置"
-                      Command="{Binding ShowSettingsPageCommand}"
-                      Margin="8,0,0,0" Padding="10,6" FontSize="10.5"
-                      ToolTip.Tip="打开设置页面管理离线账号与微软正版账号" />
-            </Grid>
-            <TextBlock Text="{Binding CurrentAccountDetail}" FontSize="10" Classes="muted"
+            <!-- 有账号时才显示头像和悬浮菜单 -->
+            <Border Classes="accountAvatarHost" Background="Transparent"
+                    IsVisible="{Binding HasAccountVisual}">
+              <StackPanel Spacing="0">
+
+                <!-- 大头像：柔和阴影，跟随主题颜色（不铺任何底色，避免头像外圈出现白边） -->
+                <Border Width="154" Height="154" CornerRadius="28"
+                        Background="Transparent"
+                        HorizontalAlignment="Center">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" OffsetX="0" OffsetY="10"
+                                      Opacity="0.75"
+                                      Color="{DynamicResource AvatarShadowColor}" />
+                  </Border.Effect>
+                  <Border ClipToBounds="True" CornerRadius="28">
+                    <!-- 皮肤是 64x64 像素画，放大时必须用最近邻采样（在代码后置里设置），否则像素边缘会被插值糊掉 -->
+                    <Image x:Name="AccountAvatarImage" Source="{Binding AccountAvatar}"
+                           Stretch="UniformToFill" />
+                  </Border>
+                </Border>
+
+                <!-- 悬浮菜单：位于头像和名字之间，展开时把名字向下挤，不会重叠 -->
+                <Border Classes="accountHoverMenu" Margin="0,8,0,0">
+                  <StackPanel Orientation="Horizontal" Spacing="12"
+                              HorizontalAlignment="Center">
+                    <Button Theme="{StaticResource IconButtonTheme}"
+                            Command="{Binding RenameAccountCommand}"
+                            ToolTip.Tip="{DynamicResource Lang_LocalLaunchView_013}">
+                      <material:MaterialIcon Kind="Pencil" Width="18" Height="18"
+                                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Theme="{StaticResource IconButtonTheme}"
+                            Command="{Binding SwitchAccountCommand}"
+                            ToolTip.Tip="{DynamicResource Lang_LocalLaunchView_014}">
+                      <material:MaterialIcon Kind="AccountSwitch" Width="18" Height="18"
+                                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Theme="{StaticResource IconButtonTheme}"
+                            Command="{Binding OpenSkinSettingsCommand}"
+                            ToolTip.Tip="皮肤设置">
+                      <material:MaterialIcon Kind="TshirtCrewOutline" Width="18" Height="18"
+                                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <!-- 空账号占位 -->
+            <Border Width="154" Height="154" CornerRadius="28"
+                    Background="{DynamicResource InputBackgroundBrush}"
+                    IsVisible="{Binding ShowAccountPlaceholder}"
+                    HorizontalAlignment="Center">
+              <material:MaterialIcon Kind="AccountQuestion" Width="58" Height="58"
+                                     Foreground="{DynamicResource TextMutedBrush}"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center" />
+            </Border>
+
+            <!-- 正常状态下只显示文字 -->
+            <TextBlock Text="{Binding CurrentAccountText}"
+                       IsVisible="{Binding ShowAccountNameText}"
+                       FontSize="23" FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="0,10,0,0" />
+
+            <!-- 离线模式且没有名字时，在名字位置直接输入 -->
+            <TextBox Text="{Binding PlayerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     IsVisible="{Binding ShowOfflineNameInput}"
+                     Watermark="{DynamicResource Lang_LocalLaunchView_015}"
+                     MaxLength="16"
+                     FontSize="18" FontWeight="SemiBold"
+                     TextAlignment="Center"
+                     Background="{DynamicResource InputBackgroundBrush}"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     BorderBrush="{DynamicResource BorderBrush}"
+                     KeyDown="OnOfflineNameKeyDown"
+                     LostFocus="OnOfflineNameLostFocus"
+                     Margin="0,10,0,0" />
+
+            <!-- 正版模式但尚未登录时，在名字位置显示登录按钮 -->
+            <Button Theme="{StaticResource PrimaryButtonTheme}"
+                    Content="{DynamicResource Lang_LocalLaunchView_016}"
+                    Command="{Binding LoginMicrosoftCommand}"
+                    IsEnabled="{Binding !IsMicrosoftLoggingIn}"
+                    IsVisible="{Binding ShowMicrosoftLoginButton}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Padding="0,11" FontSize="13"
+                    Margin="0,10,0,0" />
+
+            <!-- 半透明磨砂玻璃胶囊 + 主题细描边 + 内部液态玻璃 Thumb -->
+            <Border Classes="accountModeShell"
+                    Classes.glass="{Binding IsGlassTheme}"
+                    CornerRadius="24"
+                    BorderThickness="1"
+                    Background="Transparent"
+                    Margin="0,2,0,0"
+                    HorizontalAlignment="Stretch">
+              <liquid:LiquidGlassSurface Classes="accountModeSurface"
+                                         Classes.glass="{Binding IsGlassTheme}"
+                                         CornerRadius="24"
+                                         Padding="4"
+                                         HorizontalAlignment="Stretch"
+                                         BlurRadius="18"
+                                         Vibrancy="1.8"
+                                         HighlightEnabled="True"
+                                         HighlightWidth="1"
+                                         HighlightOpacity="0.7"
+                                         ShadowEnabled="False"
+                                         InnerShadowEnabled="False">
+                <Grid ColumnDefinitions="*,*" MinHeight="36" Margin="4">
+                  <!-- 液态玻璃球：在选中项下方平滑滑动，边缘色跟随主题 -->
+                  <liquid:LiquidGlassInteractiveSurface Grid.ColumnSpan="2"
+                                                       Classes="accountModeThumb"
+                                                       Classes.microsoft="{Binding !IsOfflineMode}"
+                                                       Classes.glass="{Binding IsGlassTheme}"
+                                                       IsInteractive="False"
+                                                       CornerRadius="999"
+                                                       BlurRadius="10"
+                                                       Vibrancy="1.8"
+                                                       HighlightEnabled="True"
+                                                       HighlightWidth="1.5"
+                                                       HighlightOpacity="0.95"
+                                                       ShadowEnabled="False"
+                                                       InnerShadowEnabled="False">
+                    <Border Classes="accountModeThumbEdge"
+                            Classes.glass="{Binding IsGlassTheme}"
+                            Classes.blueGlass="{Binding IsBlueGlassTheme}"
+                            Classes.pinkGlass="{Binding !IsBlueGlassTheme}"
+                            BorderThickness="1"
+                            CornerRadius="999"
+                            IsHitTestVisible="False" />
+                  </liquid:LiquidGlassInteractiveSurface>
+
+                  <!-- 文字层在最上方；按钮模板完全透明 -->
+                  <Button Grid.Column="0"
+                          Theme="{StaticResource AccountModeButtonTheme}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          Command="{Binding SelectOfflineAccountCommand}"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch">
+                    <TextBlock Text="{DynamicResource Lang_LocalLaunchView_017}"
+                               Classes="accountModeText"
+                               Classes.active="{Binding IsOfflineMode}" />
+                  </Button>
+                  <Button Grid.Column="1"
+                          Theme="{StaticResource AccountModeButtonTheme}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          Command="{Binding SelectMicrosoftAccountCommand}"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch">
+                    <TextBlock Text="{DynamicResource Lang_LocalLaunchView_018}"
+                               Classes="accountModeText"
+                               Classes.active="{Binding !IsOfflineMode}" />
+                  </Button>
+                </Grid>
+              </liquid:LiquidGlassSurface>
+            </Border>
+
+            <TextBlock Text="{Binding CurrentAccountDetail}"
+                       Classes="muted" FontSize="10.5"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
                        TextWrapping="Wrap" />
           </StackPanel>
 
-          <!-- 启动参数 -->
-          <StackPanel Grid.Row="1" Spacing="14" Margin="0,16,0,0">
-
-            <StackPanel Spacing="6">
-              <TextBlock Text="Java 运行时" Classes="fieldLabel" />
-              <ComboBox ItemsSource="{Binding JavaCandidates}"
-                        SelectedItem="{Binding SelectedJava}"
-                        PlaceholderText="自动检测"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:JavaCandidate">
-                    <TextBlock Text="{Binding DisplayName}" FontSize="11"
-                               TextWrapping="NoWrap"
-                               TextTrimming="CharacterEllipsis" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Theme="{StaticResource GhostButtonTheme}" Content="重新检测"
-                        Command="{Binding AutoDetectJavaCommand}" Padding="10,4" FontSize="11" />
-                <Button Theme="{StaticResource GhostButtonTheme}" Content="浏览…"
-                        Command="{Binding BrowseJavaCommand}" Padding="10,4" FontSize="11" />
-              </StackPanel>
-              <TextBlock Text="{Binding JavaDetectedText}" FontSize="10" Classes="muted"
+          <!-- 启动按钮 + 联机地址提示 -->
+          <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Spacing="8">
+            <TextBlock Text="{Binding SelectedVersionText}" Classes="fieldLabel"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Border IsVisible="{Binding Multiplayer.HasServerAddress}"
+                    Background="{DynamicResource AccentSoftBrush}"
+                    CornerRadius="8" Padding="10,7">
+              <TextBlock Text="{Binding Multiplayer.ServerAddressHint}"
+                         FontSize="10.5" Foreground="{DynamicResource AccentBrush}"
                          TextWrapping="Wrap" />
-            </StackPanel>
-
-            <StackPanel Spacing="4">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="最大内存" Classes="fieldLabel" />
-                <TextBlock Grid.Column="1" Text="{Binding MemoryText}" FontSize="11"
-                           Foreground="{DynamicResource AccentBrush}" />
-              </Grid>
-              <Slider Minimum="1024" Maximum="16384" TickFrequency="512"
-                      IsSnapToTickEnabled="True" Value="{Binding MaxMemoryMbSlider}" />
-            </StackPanel>
-
-            <CheckBox Content="启动前校验并补全游戏文件" IsChecked="{Binding CheckFilesBeforeLaunch}" />
+            </Border>
+            <Button Theme="{StaticResource PrimaryButtonTheme}"
+                    Content="{DynamicResource Lang_LocalLaunchView_019}"
+                    Command="{Binding LaunchSelectedCommand}"
+                    IsEnabled="{Binding HasSelectedVersion}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Padding="0,12" FontSize="13.5" Margin="0,6,0,0" />
           </StackPanel>
-
-          <!-- 启动按钮 -->
-          <Button Grid.Row="2" Theme="{StaticResource PrimaryButtonTheme}"
-                  Content="启动游戏"
-                  Command="{Binding LaunchSelectedCommand}"
-                  IsEnabled="{Binding HasSelectedVersion}"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Center"
-                  VerticalAlignment="Bottom"
-                  Padding="0,12" FontSize="13.5" Margin="0,14,0,0" />
         </Grid>
       </Border>
     </Grid>

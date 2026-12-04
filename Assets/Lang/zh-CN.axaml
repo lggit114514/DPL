@@ -1,0 +1,528 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:system="clr-namespace:System;assembly=System.Runtime">
+  <system:String x:Key="Lang_DownloadHubView_001" xml:space="preserve">下载中心</system:String>
+  <system:String x:Key="Lang_DownloadHubView_002" xml:space="preserve">选择要下载的内容</system:String>
+  <system:String x:Key="Lang_DownloadHubView_003" xml:space="preserve">Minecraft下载</system:String>
+  <system:String x:Key="Lang_DownloadHubView_004" xml:space="preserve">纯净版/模组版</system:String>
+  <system:String x:Key="Lang_DownloadHubView_005" xml:space="preserve">下载纯净原版或带模组加载器的mc</system:String>
+  <system:String x:Key="Lang_DownloadHubView_006" xml:space="preserve">进入 →</system:String>
+  <system:String x:Key="Lang_DownloadHubView_007" xml:space="preserve">模组下载</system:String>
+  <system:String x:Key="Lang_DownloadHubView_008" xml:space="preserve">寻找并安装各种模组</system:String>
+  <system:String x:Key="Lang_DownloadHubView_009" xml:space="preserve">资源包下载</system:String>
+  <system:String x:Key="Lang_DownloadHubView_010" xml:space="preserve">下载游戏材质包</system:String>
+  <system:String x:Key="Lang_DownloadHubView_011" xml:space="preserve">下载内容会安装到当前选择的游戏目录；模组与资源包会跟随「本地游戏」页当前选中的实例目录下载。</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_001" xml:space="preserve">下载管理</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_002" xml:space="preserve">返回主界面</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_003" xml:space="preserve">暂停</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_004" xml:space="preserve">继续</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_005" xml:space="preserve">取消下载</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_006" xml:space="preserve">从列表移除</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_007" xml:space="preserve">暂无下载任务</system:String>
+  <system:String x:Key="Lang_DownloadManagerView_008" xml:space="preserve">从游戏本体、模组、资源包或整合包开始下载后，任务会显示在这里</system:String>
+  <system:String x:Key="Lang_DownloadView_001" xml:space="preserve">下载游戏</system:String>
+  <system:String x:Key="Lang_DownloadView_002" xml:space="preserve">点击版本卡片即可选择一起安装 Fabric / Forge 等模组加载器</system:String>
+  <system:String x:Key="Lang_DownloadView_003" xml:space="preserve">刷新清单</system:String>
+  <system:String x:Key="Lang_DownloadView_004" xml:space="preserve">返回本地</system:String>
+  <system:String x:Key="Lang_DownloadView_005" xml:space="preserve">搜索版本号，例如 1.20 或 1.21.4</system:String>
+  <system:String x:Key="Lang_DownloadView_006" xml:space="preserve">点击选择模组加载器并安装</system:String>
+  <system:String x:Key="Lang_DownloadView_007" xml:space="preserve">没有符合条件的版本</system:String>
+  <system:String x:Key="Lang_DownloadView_008" xml:space="preserve">可以尝试清空搜索关键字、切换筛选条件，或点击“刷新清单”重新获取</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_001" xml:space="preserve">版本设置</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_002" xml:space="preserve">启动</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_003" xml:space="preserve">本地游戏库</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_004" xml:space="preserve">选择版本后即可启动游戏</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_005" xml:space="preserve">刷新列表</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_006" xml:space="preserve">下载版本</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_007" xml:space="preserve">收藏的版本</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_008" xml:space="preserve">全部版本</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_009" xml:space="preserve">还没有安装任何游戏版本</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_010" xml:space="preserve">前往“下载游戏”安装 Minecraft，安装完成后会自己出现在这里</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_011" xml:space="preserve">去下载Minecraft</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_012" xml:space="preserve">当前账号</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_013" xml:space="preserve">修改名字</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_014" xml:space="preserve">切换账号</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_015" xml:space="preserve">输入离线名字（3-16 位字母/数字/下划线）</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_016" xml:space="preserve">登录正版账号</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_017" xml:space="preserve">离线</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_018" xml:space="preserve">正版</system:String>
+  <system:String x:Key="Lang_LocalLaunchView_019" xml:space="preserve">启动游戏</system:String>
+  <system:String x:Key="Lang_MainWindow_001" xml:space="preserve">DPL · 带派 Minecraft 启动器</system:String>
+  <system:String x:Key="Lang_MainWindow_002" xml:space="preserve">带派 Minecraft 启动器</system:String>
+  <system:String x:Key="Lang_MainWindow_003" xml:space="preserve">最小化</system:String>
+  <system:String x:Key="Lang_MainWindow_004" xml:space="preserve">最大化 / 还原</system:String>
+  <system:String x:Key="Lang_MainWindow_005" xml:space="preserve">关闭</system:String>
+  <system:String x:Key="Lang_MainWindow_006" xml:space="preserve">本地游戏</system:String>
+  <system:String x:Key="Lang_MainWindow_007" xml:space="preserve">联机</system:String>
+  <system:String x:Key="Lang_MainWindow_008" xml:space="preserve">下载</system:String>
+  <system:String x:Key="Lang_MainWindow_009" xml:space="preserve">设置</system:String>
+  <system:String x:Key="Lang_MainWindow_010" xml:space="preserve">当前游戏目录</system:String>
+  <system:String x:Key="Lang_MainWindow_011" xml:space="preserve">打开游戏目录</system:String>
+  <system:String x:Key="Lang_MainWindow_012" xml:space="preserve">&lt; 返回下载中心</system:String>
+  <system:String x:Key="Lang_MainWindow_013" xml:space="preserve">游戏运行中</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_001" xml:space="preserve">微软账号登录</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_002" xml:space="preserve">登录 Microsoft 账号</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_003" xml:space="preserve">登录完成后需要把浏览器地址栏里的网址粘贴回来，用于获取授权码</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_004" xml:space="preserve">操作步骤</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_005" xml:space="preserve">1. 启动器已经用默认浏览器打开了 Microsoft 登录页，请登录要使用的账号（需购买过 Minecraft: Java 版）。</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_006" xml:space="preserve">2. 登录成功后浏览器会跳转到一个空白页面，地址以 login.live.com/oauth20_desktop.srf 开头 —— 复制整个地址栏内容。</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_007" xml:space="preserve">3. 粘贴到下面的输入框，点击「完成」，登录会自动继续。</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_008" xml:space="preserve">回跳网址（含 code 参数）</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_009" xml:space="preserve">从剪贴板粘贴</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_010" xml:space="preserve">重新打开登录页</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_011" xml:space="preserve">取消</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog_012" xml:space="preserve">完成</system:String>
+  <system:String x:Key="Lang_ModBrowserView_001" xml:space="preserve">Mod下载</system:String>
+  <system:String x:Key="Lang_ModBrowserView_002" xml:space="preserve">重新探测下载源</system:String>
+  <system:String x:Key="Lang_ModBrowserView_003" xml:space="preserve">搜索Mod ；留空显示热门Mod</system:String>
+  <system:String x:Key="Lang_ModBrowserView_004" xml:space="preserve">搜索</system:String>
+  <system:String x:Key="Lang_ModBrowserView_005" xml:space="preserve">重试</system:String>
+  <system:String x:Key="Lang_ModBrowserView_006" xml:space="preserve">加载更多</system:String>
+  <system:String x:Key="Lang_ModBrowserView_007" xml:space="preserve">兼容版本</system:String>
+  <system:String x:Key="Lang_ModBrowserView_008" xml:space="preserve">进度</system:String>
+  <system:String x:Key="Lang_ModBrowserView_009" xml:space="preserve">实时下载速度</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_001" xml:space="preserve">← 返回下载列表</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_002" xml:space="preserve">重新查询版本</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_003" xml:space="preserve">版本名称（实例名）</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_004" xml:space="preserve">会作为 versions 下的文件夹名；同一个原版可以安装多个不同名称的实例。</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_005" xml:space="preserve">例如 1.20.1-fabric</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_006" xml:space="preserve">选择要一起安装的模组加载器</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_007" xml:space="preserve">已选择</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_008" xml:space="preserve">加载器版本</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_009" xml:space="preserve">正在查询可用版本…</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_010" xml:space="preserve">推荐</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_011" xml:space="preserve">绝大多数 Fabric 模组都依赖它；勾选后会随加载器一起下载到该版本的 mods 文件夹。</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_012" xml:space="preserve">一起安装</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_013" xml:space="preserve">推荐版本：</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_014" xml:space="preserve">原版安装</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_015" xml:space="preserve">只安装 Mojang 官方原版文件，不包含任何模组加载器与模组。</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_016" xml:space="preserve">关于 Forge / NeoForge 安装</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_017" xml:space="preserve">这两个加载器需要运行官方安装器（依赖本机 Java），下载与安装通常需要几分钟，进度会显示在底部状态栏。</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_018" xml:space="preserve">提示：Forge 安装成功后，其安装器会自行用浏览器打开一个 Forge 官方推广页（这是 CmlLib 安装库的固定行为，与启动器无关），关闭即可。</system:String>
+  <system:String x:Key="Lang_ModLoaderInstallView_019" xml:space="preserve">取消任务</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_001" xml:space="preserve">命名整合包实例</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_002" xml:space="preserve">给整合包实例起个名字</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_003" xml:space="preserve">名称会作为 versions 下的实例文件夹名，同一个原版可以安装多个不同名称的整合包。</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_004" xml:space="preserve">实例名称</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_005" xml:space="preserve">例如 机械动力整合包</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_006" xml:space="preserve">不能包含 \ / : * ? " &lt; &gt; |</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog_007" xml:space="preserve">开始安装</system:String>
+  <system:String x:Key="Lang_MultiplayerView_001" xml:space="preserve">陶瓦联机!</system:String>
+  <system:String x:Key="Lang_MultiplayerView_002" xml:space="preserve">和好友创建或加入房间</system:String>
+  <system:String x:Key="Lang_MultiplayerView_003" xml:space="preserve">重新检测联机核心</system:String>
+  <system:String x:Key="Lang_MultiplayerView_004" xml:space="preserve">创建房间</system:String>
+  <system:String x:Key="Lang_MultiplayerView_005" xml:space="preserve">加入房间</system:String>
+  <system:String x:Key="Lang_MultiplayerView_006" xml:space="preserve">联机核心未找到 点击这里下载</system:String>
+  <system:String x:Key="Lang_MultiplayerView_007" xml:space="preserve">下载对应平台的 terracotta.exe / terracotta 后放到启动器数据目录的 terracotta 文件夹，或放到程序的 Resources/Terracotta 目录随包内置。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_008" xml:space="preserve">下载联机核心</system:String>
+  <system:String x:Key="Lang_MultiplayerView_009" xml:space="preserve">重新检测</system:String>
+  <system:String x:Key="Lang_MultiplayerView_010" xml:space="preserve">先在 Minecraft 中打开存档并对局域网开放，再点击“创建房间”。Terracotta 会自动扫描到这个世界并生成房间码。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_011" xml:space="preserve">停止联机</system:String>
+  <system:String x:Key="Lang_MultiplayerView_012" xml:space="preserve">房间码（分享给好友）</system:String>
+  <system:String x:Key="Lang_MultiplayerView_013" xml:space="preserve">复制</system:String>
+  <system:String x:Key="Lang_MultiplayerView_014" xml:space="preserve">粘贴房主发来的房间码，连接成功后房主的局域网房间会出现在服务器列表。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_015" xml:space="preserve">粘贴房间码(例如 U/XXXX-XXXX-XXXX-XXXX)</system:String>
+  <system:String x:Key="Lang_MultiplayerView_016" xml:space="preserve">本地服务器地址</system:String>
+  <system:String x:Key="Lang_MultiplayerView_017" xml:space="preserve">在 Minecraft 多人游戏中 会有局域网弹窗 点击进入</system:String>
+  <system:String x:Key="Lang_MultiplayerView_018" xml:space="preserve">联机状态</system:String>
+  <system:String x:Key="Lang_MultiplayerView_019" xml:space="preserve">怎么联机</system:String>
+  <system:String x:Key="Lang_MultiplayerView_020" xml:space="preserve">1. 房主进入存档，按 Esc → 对局域网开放。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_021" xml:space="preserve">2. 房主点击“创建房间”，把房间码发给好友。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_022" xml:space="preserve">3. 好友点击“加入房间”并粘贴房间码。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_023" xml:space="preserve">4. 连接成功后，在多人游戏里点击局域网房间进入。</system:String>
+  <system:String x:Key="Lang_MultiplayerView_024" xml:space="preserve">Windows 依赖</system:String>
+  <system:String x:Key="Lang_MultiplayerView_025" xml:space="preserve">若提示 Npcap / WinTun 相关错误，请先安装 Npcap</system:String>
+  <system:String x:Key="Lang_MultiplayerView_026" xml:space="preserve">下载 Npcap</system:String>
+  <system:String x:Key="Lang_MultiplayerView_027" xml:space="preserve">联机核心：Terracotta(AGPL-3.0)</system:String>
+  <system:String x:Key="Lang_MultiplayerView_028" xml:space="preserve">本联机功能基于 Terracotta 项目 (AGPL-3.0)。DPL 仅通过进程间通信与未经修改的 Terracotta 二进制交互。</system:String>
+  <system:String x:Key="Lang_RenameAccountDialog_001" xml:space="preserve">修改离线账号名字</system:String>
+  <system:String x:Key="Lang_RenameAccountDialog_002" xml:space="preserve">玩家名（3~16 个字母、数字或下划线）</system:String>
+  <system:String x:Key="Lang_RenameAccountDialog_003" xml:space="preserve">保存</system:String>
+  <system:String x:Key="Lang_ResourcePackView_001" xml:space="preserve">Modrinth（只按游戏版本过滤，与加载器无关）</system:String>
+  <system:String x:Key="Lang_ResourcePackView_002" xml:space="preserve">搜索资源包（材质包），例如 Fresh Animations</system:String>
+  <system:String x:Key="Lang_ResourcePackView_003" xml:space="preserve">正在加载热门资源包…</system:String>
+  <system:String x:Key="Lang_ResourcePackView_004" xml:space="preserve">下载到 resourcepacks</system:String>
+  <system:String x:Key="Lang_SettingsView_001" xml:space="preserve">启动器与游戏的运行参数，保存后立即生效</system:String>
+  <system:String x:Key="Lang_SettingsView_002" xml:space="preserve">游戏目录（.minecraft）</system:String>
+  <system:String x:Key="Lang_SettingsView_003" xml:space="preserve">启动器会从该目录读取已安装版本，并在下载时把文件写入该目录</system:String>
+  <system:String x:Key="Lang_SettingsView_004" xml:space="preserve">例如 .minecraft、minecraft 或自定义游戏目录的完整路径</system:String>
+  <system:String x:Key="Lang_SettingsView_005" xml:space="preserve">选择目录…</system:String>
+  <system:String x:Key="Lang_SettingsView_006" xml:space="preserve">恢复默认</system:String>
+  <system:String x:Key="Lang_SettingsView_007" xml:space="preserve">打开目录</system:String>
+  <system:String x:Key="Lang_SettingsView_008" xml:space="preserve">重新读取版本</system:String>
+  <system:String x:Key="Lang_SettingsView_009" xml:space="preserve">版本文件夹（versions）</system:String>
+  <system:String x:Key="Lang_SettingsView_010" xml:space="preserve">自定义</system:String>
+  <system:String x:Key="Lang_SettingsView_011" xml:space="preserve">留空则使用游戏目录下的 versions；也可以指向别的文件夹（例如放在其他硬盘），启动器会从该文件夹读取版本并下载到该文件夹</system:String>
+  <system:String x:Key="Lang_SettingsView_012" xml:space="preserve">留空表示使用 游戏目录/versions</system:String>
+  <system:String x:Key="Lang_SettingsView_013" xml:space="preserve">选择文件夹…</system:String>
+  <system:String x:Key="Lang_SettingsView_014" xml:space="preserve">打开版本文件夹</system:String>
+  <system:String x:Key="Lang_SettingsView_015" xml:space="preserve">账号</system:String>
+  <system:String x:Key="Lang_SettingsView_016" xml:space="preserve">账号登录、正版/离线切换与离线名字管理都在启动页右侧账号区完成；这里仅保留账号文件目录，方便以后接入 LittleSkin 等第三方登录。</system:String>
+  <system:String x:Key="Lang_SettingsView_017" xml:space="preserve">打开账号文件目录</system:String>
+  <system:String x:Key="Lang_SettingsView_018" xml:space="preserve">Java 运行时</system:String>
+  <system:String x:Key="Lang_SettingsView_019" xml:space="preserve">优先使用本机已安装的 Java</system:String>
+  <system:String x:Key="Lang_SettingsView_020" xml:space="preserve">自动检测</system:String>
+  <system:String x:Key="Lang_SettingsView_021" xml:space="preserve">浏览 Java…</system:String>
+  <system:String x:Key="Lang_SettingsView_022" xml:space="preserve">自动下载缺失的 Java（推荐）</system:String>
+  <system:String x:Key="Lang_SettingsView_023" xml:space="preserve">Java 运行库存储位置</system:String>
+  <system:String x:Key="Lang_SettingsView_024" xml:space="preserve">默认：%AppData%\DPL\runtime</system:String>
+  <system:String x:Key="Lang_SettingsView_025" xml:space="preserve">浏览文件夹…</system:String>
+  <system:String x:Key="Lang_SettingsView_026" xml:space="preserve">自动下载的 Java 会解压到该目录下的 java-&lt;主版本&gt; 文件夹；可改到 D 盘等其他位置。</system:String>
+  <system:String x:Key="Lang_SettingsView_027" xml:space="preserve">内存分配</system:String>
+  <system:String x:Key="Lang_SettingsView_028" xml:space="preserve">对应 JVM 参数:-Xmx ；大型整合包建议 6144 MB 以上</system:String>
+  <system:String x:Key="Lang_SettingsView_029" xml:space="preserve">下载线程数</system:String>
+  <system:String x:Key="Lang_SettingsView_030" xml:space="preserve">1-32 线程；大文件会按该线程数分片并行下载，网络不稳定时建议降低</system:String>
+  <system:String x:Key="Lang_SettingsView_031" xml:space="preserve">启动行为</system:String>
+  <system:String x:Key="Lang_SettingsView_032" xml:space="preserve">启动前校验并补全游戏文件（推荐：缺失文件与损坏的 Java 运行时都会自动修复）</system:String>
+  <system:String x:Key="Lang_SettingsView_033" xml:space="preserve">版本隔离：若版本文件夹里有 mods / saves，则以该文件夹作为游戏目录（PCL2、HMCL 实例需要）</system:String>
+  <system:String x:Key="Lang_SettingsView_034" xml:space="preserve">关闭“启动前校验”后，如果官方 Java 运行时已损坏（javaw 无法加载 jvm.dll），启动会直接失败</system:String>
+  <system:String x:Key="Lang_SettingsView_035" xml:space="preserve">搜索同时接入 Modrinth 与 CurseForge；默认「自动择优」，会自动探测可达性并比较更新时间。</system:String>
+  <system:String x:Key="Lang_SettingsView_036" xml:space="preserve">留空则只使用 Modrinth（也可设置环境变量 NOVALAUNCH_CURSEFORGE_KEY）</system:String>
+  <system:String x:Key="Lang_SettingsView_037" xml:space="preserve">Key 会保存在本地设置文件里，不会写进源码；没有 Key 时自动模式只使用 Modrinth。</system:String>
+  <system:String x:Key="Lang_SettingsView_038" xml:space="preserve">外观</system:String>
+  <system:String x:Key="Lang_SettingsView_039" xml:space="preserve">主题</system:String>
+  <system:String x:Key="Lang_SettingsView_040" xml:space="preserve">浅蓝 / 浅粉为玻璃主题。</system:String>
+  <system:String x:Key="Lang_SettingsView_041" xml:space="preserve">关于</system:String>
+  <system:String x:Key="Lang_SettingsView_042" xml:space="preserve">DPL · 一款很带派的Minecraft启动器</system:String>
+  <system:String x:Key="Lang_SettingsView_043" xml:space="preserve">开发者: Deepseek V4.1Flash LG_MC114 Hejuxiao</system:String>
+  <system:String x:Key="Lang_SettingsView_044" xml:space="preserve">打开运行日志文件夹</system:String>
+  <system:String x:Key="Lang_SettingsView_045" xml:space="preserve">如果游戏无法启动，请前往此处获取日志提供给开发者</system:String>
+  <system:String x:Key="Lang_SettingsView_046" xml:space="preserve">修改游戏目录后会自动重新读取本地版本列表</system:String>
+  <system:String x:Key="Lang_SettingsView_047" xml:space="preserve">保存设置</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog_001" xml:space="preserve">选择启动账号</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog_002" xml:space="preserve">删除离线账号</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog_003" xml:space="preserve">退出登录</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog_004" xml:space="preserve">切换</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_001" xml:space="preserve">游戏设置</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_002" xml:space="preserve">Mod 管理</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_003" xml:space="preserve">快捷打开</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_004" xml:space="preserve">直接打开这个版本实际使用的文件夹。</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_005" xml:space="preserve">版本文件夹</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_006" xml:space="preserve">存档文件夹</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_007" xml:space="preserve">Mod 文件夹</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_008" xml:space="preserve">截图文件夹</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_009" xml:space="preserve">只对当前版本生效；未单独设置的版本使用全局内存设置。</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_010" xml:space="preserve">高级管理</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_011" xml:space="preserve">导出启动脚本</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_012" xml:space="preserve">删除版本</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_013" xml:space="preserve">搜索 Mod 名称...</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_014" xml:space="preserve">刷新 Mod 列表</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_015" xml:space="preserve">打开 Mod 文件夹</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_016" xml:space="preserve">从文件安装</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_017" xml:space="preserve">下载新 Mod</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_018" xml:space="preserve">mods 文件夹</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_019" xml:space="preserve">没有找到 Mod</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_020" xml:space="preserve">启用</system:String>
+  <system:String x:Key="Lang_VersionSettingsWindow_021" xml:space="preserve">禁用</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_001" xml:space="preserve">[头像] 账号未变化，跳过重复请求</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_002" xml:space="preserve">当前使用的是微软正版账号，玩家名由微软账号决定，无法在这里手动修改。
+
+</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_003" xml:space="preserve">如需使用其他名字，请点击头像下方的切换账号图标，选择离线账号或另一个正版账号。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_004" xml:space="preserve">知道了</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.VersionSettings_001" xml:space="preserve">删除</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.VersionSettings_002" xml:space="preserve">游戏运行中，无法删除版本。请先退出游戏。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_001" xml:space="preserve">准备就绪</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_002" xml:space="preserve">尚未登录微软账号</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_003" xml:space="preserve">原版（不装模组）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_004" xml:space="preserve">只安装 Mojang 官方原版，不安装任何模组加载器，最稳定。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_005" xml:space="preserve">轻量、启动快，绝大多数现代模组都用它；可以自动一起装 Fabric API。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_006" xml:space="preserve">Fabric 的分支，兼容部分 Fabric 模组；生态相对少一些。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_007" xml:space="preserve">历史最久的加载器，模组生态庞大；安装时会运行 Forge 官方安装器（需要 Java，耗时几分钟）。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_008" xml:space="preserve">Forge 的新分支（1.20.1 之后的模组常见），安装同样会运行官方安装器。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_009" xml:space="preserve">选择要和原版一起安装的模组加载器，确认后会下载并出现在本地版本列表里</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_010" xml:space="preserve">原版</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_011" xml:space="preserve">暂无匹配版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_012" xml:space="preserve">最新版</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_013" xml:space="preserve">正在安装…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_014" xml:space="preserve">未选择版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_015" xml:space="preserve">正式版</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_016" xml:space="preserve">快照</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_017" xml:space="preserve">远古版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_018" xml:space="preserve">离线登录</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_019" xml:space="preserve">微软正版登录</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_020" xml:space="preserve">微软正版账号（游戏内可进正版服务器）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_021" xml:space="preserve">尚未登录正版账号</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_022" xml:space="preserve">离线账号（仅单机与离线服务器）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_023" xml:space="preserve">输入离线名字后即可使用离线账号</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_024" xml:space="preserve">设置已保存</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_025" xml:space="preserve">正在打开微软登录窗口…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_026" xml:space="preserve">正在启动微软登录…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_027" xml:space="preserve">已取消微软登录</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_028" xml:space="preserve">没有拿到有效的授权码，请重新登录并在浏览器登录后复制完整的回跳网址</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_029" xml:space="preserve">微软授权失败，请重新登录（如果使用了代理，请检查网络是否可访问 login.live.com）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_030" xml:space="preserve">Minecraft 账号验证失败：该账号可能没有购买 Minecraft: Java 版，或需要先在官方启动器完成年龄验证</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_031" xml:space="preserve">Xbox 验证失败：请确认该微软账号已开通 Xbox 相关服务，或先在官方启动器登录一次</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_032" xml:space="preserve">当前没有可退出的微软账号</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_033" xml:space="preserve">已清空离线账号名称历史</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_034" xml:space="preserve">无法打开账号目录</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_035" xml:space="preserve">无法打开运行日志文件夹</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_036" xml:space="preserve">正在读取本地版本…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_037" xml:space="preserve">正在从 Mojang 获取版本清单…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_038" xml:space="preserve">获取版本清单失败</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_039" xml:space="preserve">已有安装任务正在进行，请等待完成或先取消</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_040" xml:space="preserve">版本名称不能包含 \ / : * ? " &lt; &gt; |</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_041" xml:space="preserve">该版本名称已存在，请换一个名字</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_042" xml:space="preserve">版本名称无效</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_043" xml:space="preserve">原版不需要选择加载器版本。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_044" xml:space="preserve">最新</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_045" xml:space="preserve">正在查询与当前版本匹配的 Fabric API…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_046" xml:space="preserve">没有找到与当前版本匹配的 Fabric API；可以不装，或稍后手动放进 mods 文件夹。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_047" xml:space="preserve">请先在下载页选择一个 Minecraft 版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_048" xml:space="preserve">当前加载器没有可用版本，请改选其他加载器或先刷新</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_049" xml:space="preserve">请填写有效的版本名称</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_050" xml:space="preserve">安装中…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_051" xml:space="preserve">安装完成</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_052" xml:space="preserve">已取消安装</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_053" xml:space="preserve">已取消</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_054" xml:space="preserve">安装失败</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_055" xml:space="preserve">只支持拖入 .zip 或 .mrpack 整合包</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_056" xml:space="preserve">找不到整合包文件，请重新拖入</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_057" xml:space="preserve">正在解析整合包…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_058" xml:space="preserve">整合包安装完成</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_059" xml:space="preserve">已取消整合包安装</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_060" xml:space="preserve">整合包安装失败</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_061" xml:space="preserve">准备下载…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_062" xml:space="preserve">请先选择一个版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_063" xml:space="preserve">游戏已经在运行中</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_064" xml:space="preserve">安装任务进行中，请稍后再启动游戏</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_065" xml:space="preserve">已有启动任务正在进行，请等待当前版本启动完成</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_066" xml:space="preserve">验证正版账号…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_067" xml:space="preserve">校验文件…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_068" xml:space="preserve">解析 Java…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_069" xml:space="preserve">启动中…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_070" xml:space="preserve">常见原因：Java 版本不匹配、Java 运行时损坏或游戏文件缺失。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_071" xml:space="preserve">常见原因：Java 路径无效、Java 版本过低或运行时缺少依赖。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_072" xml:space="preserve">游戏启动失败</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_073" xml:space="preserve">点击“查看详细日志”可打开 latest.log 所在文件夹，把日志提供给开发者。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_074" xml:space="preserve">常见原因：Java 版本不匹配、Java 路径无效或游戏文件损坏。
+</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_075" xml:space="preserve">点击“查看详细日志”可打开 latest.log 所在文件夹。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_076" xml:space="preserve">正在取消当前任务…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_077" xml:space="preserve">设置中已关闭“自动下载缺失的 Java”</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_078" xml:space="preserve">Java 自动下载失败</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_079" xml:space="preserve">是否前往 Oracle 官网手动下载？
+下载完成后，请在设置中手动指定 java.exe 路径。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_080" xml:space="preserve">前往下载</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_081" xml:space="preserve">已打开 Oracle Java 下载页。下载并安装后，请在“设置”中手动指定 java.exe 路径。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_082" xml:space="preserve">[Java] 已打开 Oracle 官方下载页</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_083" xml:space="preserve">查看详细日志</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_084" xml:space="preserve">选择 .minecraft 游戏目录</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_085" xml:space="preserve">选择 Java 运行库存储位置</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_086" xml:space="preserve">选择版本目录（versions）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_087" xml:space="preserve">[镜像] </system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_001" xml:space="preserve">尚未探测下载源</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_002" xml:space="preserve">输入关键字搜索模组（例如 fabric api、jei）</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_003" xml:space="preserve">自动（择优）</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_004" xml:space="preserve">未选择实例：请先在「本地启动」页选择一个已安装的版本</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_005" xml:space="preserve">热门模组（按下载量）</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_006" xml:space="preserve">搜索结果</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_007" xml:space="preserve">暂无热门模组，试试搜索</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_008" xml:space="preserve">正在下载…</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_009" xml:space="preserve">下载到 mods</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_010" xml:space="preserve">请先在「本地启动」页选择一个已安装的版本</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_011" xml:space="preserve">当前实例是原版，未安装模组加载器；仍可浏览模组，但下载的模组不会生效</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_012" xml:space="preserve">正在探测下载源…</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_013" xml:space="preserve">正在搜索…</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_014" xml:space="preserve">[模组] </system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_015" xml:space="preserve">麦块搜索限流中，已暂停请求</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_016" xml:space="preserve">麦块 API 限流（429），请稍后再试</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_017" xml:space="preserve">该游戏版本暂无热门模组，已放宽版本过滤</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_018" xml:space="preserve">请求过于频繁，稍后再试</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_019" xml:space="preserve">热门列表限流中，已展示已有结果</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_020" xml:space="preserve">请先选择一个已安装的版本</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_021" xml:space="preserve">请先搜索并选择一个模组版本</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_022" xml:space="preserve">正在解析依赖…</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_023" xml:space="preserve">已取消下载</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_024" xml:space="preserve">操作失败，具体原因见上方提示</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_025" xml:space="preserve">[模组] 失败：</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_001" xml:space="preserve">未联机</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_002" xml:space="preserve">正在检查联机核心…</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_003" xml:space="preserve">房间码已复制</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_004" xml:space="preserve">地址已复制</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_005" xml:space="preserve">联机核心检查失败：</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_006" xml:space="preserve">正在启动联机核心…</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_007" xml:space="preserve">已取消创建房间</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_008" xml:space="preserve">房间码格式不正确，应为 U/XXXX-XXXX-XXXX-XXXX。</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_009" xml:space="preserve">已取消加入房间</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_010" xml:space="preserve">联机操作失败。</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_011" xml:space="preserve">无法访问剪贴板，请手动复制。</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_012" xml:space="preserve">复制失败：</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_013" xml:space="preserve">无法打开下载页：</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_001" xml:space="preserve">该版本暂无热门资源包，已为你展示全版本资源包</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_002" xml:space="preserve">输入关键字搜索资源包（只按游戏版本过滤，与加载器无关）</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_003" xml:space="preserve">尚未选择版本</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_004" xml:space="preserve">热门资源包（按下载量）</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_005" xml:space="preserve">该版本暂无热门资源包，可以试试搜索</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_006" xml:space="preserve">正在搜索资源包…</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_007" xml:space="preserve">请先搜索并选择一个资源包版本</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_008" xml:space="preserve">[资源包] </system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_009" xml:space="preserve">已取消加载热门资源包</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_010" xml:space="preserve">已取消加载更多</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_011" xml:space="preserve">当前版本</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_012" xml:space="preserve">全版本</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_013" xml:space="preserve">[资源包] 失败：</system:String>
+  <system:String x:Key="Lang_VersionItemViewModel_001" xml:space="preserve">取消收藏</system:String>
+  <system:String x:Key="Lang_VersionItemViewModel_002" xml:space="preserve">收藏此版本</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_001" xml:space="preserve">保存内存设置失败：</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_002" xml:space="preserve">打开文件夹失败：</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_003" xml:space="preserve">导出启动脚本失败：</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_004" xml:space="preserve">删除版本失败：</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_005" xml:space="preserve">读取 mods 文件夹失败：</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_006" xml:space="preserve">切换 Mod 状态失败：</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_007" xml:space="preserve">当前环境不支持文件选择。</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_008" xml:space="preserve">选择要安装的 Mod</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_009" xml:space="preserve">安装 Mod 失败：</system:String>
+  <system:String x:Key="Lang_DownloadTask_001" xml:space="preserve">未命名下载</system:String>
+  <system:String x:Key="Lang_DownloadTask_002" xml:space="preserve">下载中</system:String>
+  <system:String x:Key="Lang_DownloadTask_003" xml:space="preserve">已暂停</system:String>
+  <system:String x:Key="Lang_DownloadTask_004" xml:space="preserve">已完成</system:String>
+  <system:String x:Key="Lang_ConfirmDialog_001" xml:space="preserve">确定</system:String>
+  <system:String x:Key="Lang_MainWindow.axaml_001" xml:space="preserve">整合包实例</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog.axaml_001" xml:space="preserve">无法访问剪贴板，请手动粘贴</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog.axaml_002" xml:space="preserve">剪贴板里没有文本，请先在浏览器地址栏复制网址</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog.axaml_001" xml:space="preserve">删除离线账号失败</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog.axaml_002" xml:space="preserve">退出登录失败</system:String>
+  <system:String x:Key="Lang_SwitchAccountDialog.axaml_003" xml:space="preserve">请先选择一个账号</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_005" xml:space="preserve">[头像] 当前账号：{0}，</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_006" xml:space="preserve">当前 Source={0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_007" xml:space="preserve">离线账号名字已改为：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_008" xml:space="preserve">已切换账号：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_009" xml:space="preserve">已保存离线账号名字：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_010" xml:space="preserve">已删除离线账号：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_011" xml:space="preserve">已退出账号：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_012" xml:space="preserve">已退出微软账号 {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.Accounts_013" xml:space="preserve">退出登录失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.VersionSettings_003" xml:space="preserve">版本文件夹不存在：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.VersionSettings_004" xml:space="preserve">确定要删除版本“{0}”吗？
+
+这会永久删除该版本的整个文件夹，操作不可撤销。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.VersionSettings_005" xml:space="preserve">打开版本设置失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel.VersionSettings_006" xml:space="preserve">已删除版本：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_088" xml:space="preserve">安装失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_089" xml:space="preserve">资源包页加载失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_090" xml:space="preserve">模组页加载失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_091" xml:space="preserve">登录失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_092" xml:space="preserve">微软账号登录失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_093" xml:space="preserve">启动失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_094" xml:space="preserve">安装 {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_095" xml:space="preserve">该 Minecraft 版本没有可用的 {0} 版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_096" xml:space="preserve">将安装：{0} + {1} {2}{3}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_097" xml:space="preserve">{0} 个</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_098" xml:space="preserve">共 {0} 个版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_099" xml:space="preserve">{0} 线程</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_100" xml:space="preserve">已保存 {0} 个微软账号，可在启动页直接切换</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_101" xml:space="preserve">读取账号列表失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_102" xml:space="preserve">登录成功：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_103" xml:space="preserve">微软账号 {0} 登录成功，启动时将使用正版账号</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_104" xml:space="preserve">读取本地版本失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_105" xml:space="preserve">版本清单文件被占用，正在重试（{0}/3）…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_106" xml:space="preserve">版本清单文件无法访问，正在重试（{0}/3）…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_107" xml:space="preserve">已获取 {0} 个在线版本</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_108" xml:space="preserve">获取在线版本失败：版本清单文件被其他程序占用（{0}）。请关闭其他启动器后点击“刷新清单”。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_109" xml:space="preserve">获取在线版本失败：{0}（请检查网络连接或代理设置）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_110" xml:space="preserve">请选择与 {0} 一起安装的模组加载器</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_111" xml:space="preserve">正在查询 {0} 可用的 {1} 版本…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_112" xml:space="preserve">共 {0} 个 {1} 版本（默认选中 {2}，{3}）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_113" xml:space="preserve">已自动推荐 Fabric API {0}，会随加载器一起下载到该版本的 mods 文件夹。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_114" xml:space="preserve">查询 Fabric API 失败：{0}（可以只装加载器，稍后手动添加模组）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_115" xml:space="preserve">正在下载 Fabric API {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_116" xml:space="preserve">{0} 安装完成：</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_117" xml:space="preserve">已下载 {0} 个文件，覆盖 {1} 个文件</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_118" xml:space="preserve">整合包安装失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_119" xml:space="preserve">{0} / {1} 个文件</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_120" xml:space="preserve">{0} 已经安装，无需重复下载</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_121" xml:space="preserve">正在安装 {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_122" xml:space="preserve">开始下载 {0} …</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_123" xml:space="preserve">{0} 安装完成，可以启动游戏了</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_124" xml:space="preserve">已取消安装 {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_125" xml:space="preserve">安装 {0} 失败：{1}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_126" xml:space="preserve">正在验证微软账号 {0} …</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_127" xml:space="preserve">微软账号验证失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_128" xml:space="preserve">验证失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_129" xml:space="preserve">已登录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_130" xml:space="preserve">微软账号 {0} 验证通过</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_131" xml:space="preserve">正在校验 {0} 的文件与 Java 运行时</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_132" xml:space="preserve">正在校验 {0} 的游戏文件（缺失文件会自动下载，可能需要几分钟）…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_133" xml:space="preserve">正在解析 {0} 所需的 Java 运行时…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_134" xml:space="preserve">；联机地址：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_135" xml:space="preserve">正在启动 {0}（离线账号 {1}，Java {2}）…{3}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_136" xml:space="preserve">正在启动 {0}（正版账号 {1}，Java {2}）…{3}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_137" xml:space="preserve">启动失败：游戏进程在 {0:0.0} 秒后退出（退出码 {1}）。</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_138" xml:space="preserve">[DPL] 游戏启动后 {0:0.0} 秒退出，退出码 {1}。{2}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_139" xml:space="preserve">游戏启动后很快就退出了。
+
+{0}
+
+</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_140" xml:space="preserve">游戏已退出（退出码 {0}，运行 {1}）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_141" xml:space="preserve">已取消启动 {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_142" xml:space="preserve">启动 {0} 失败：{1}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_143" xml:space="preserve">[DPL] 启动失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_144" xml:space="preserve">启动 {0} 时发生错误：
+{1}
+
+</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_145" xml:space="preserve">[Java] 使用 Java {0}：{1}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_146" xml:space="preserve">正在下载 Java {0} 运行时…</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_147" xml:space="preserve">Java {0} 运行时已就绪</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_148" xml:space="preserve">[Java] 已安装 Java {0}：{1}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_149" xml:space="preserve">[Java] 自动下载失败：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_150" xml:space="preserve">自动下载 Java {0} 失败：{1}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_151" xml:space="preserve">自动下载 Java {0} 运行时失败。
+
+{1}
+
+</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_152" xml:space="preserve">未安装 Java {0}，已取消启动</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_153" xml:space="preserve">[DPL] 版本隔离：游戏目录 = {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_154" xml:space="preserve">{0:0.0} 秒</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_155" xml:space="preserve">{0:0.0} 分钟</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_156" xml:space="preserve">Java 运行库位置已设置为：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_157" xml:space="preserve">无法使用该目录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_158" xml:space="preserve">无法打开目录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_159" xml:space="preserve">无法使用该版本目录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_160" xml:space="preserve">已恢复默认版本目录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_161" xml:space="preserve">已切换版本目录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_162" xml:space="preserve">无法打开版本目录：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_163" xml:space="preserve">已打开版本文件夹：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_164" xml:space="preserve">无法打开版本文件夹：{0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_165" xml:space="preserve">{0}（不可用）</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_166" xml:space="preserve">{0} / {1} 个文件 · {2}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_167" xml:space="preserve">[镜像] {0}</system:String>
+  <system:String x:Key="Lang_MainWindowViewModel_168" xml:space="preserve">操作失败：{0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_026" xml:space="preserve">探测失败：{0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_027" xml:space="preserve">{0}：{1} 个兼容版本（来源 {2}）</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_028" xml:space="preserve">获取版本失败：{0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_029" xml:space="preserve">热门模组：{0} 个（{1} · {2}，按下载量排序）</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_030" xml:space="preserve">热门模组加载失败：{0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_031" xml:space="preserve">热门模组：已加载 {0} / {1} 个</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_032" xml:space="preserve">加载更多失败：{0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_033" xml:space="preserve">[模组] 解析到 {0} 个文件：</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_034" xml:space="preserve">完成：新增 {0} 个文件</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_035" xml:space="preserve">，{0} 个已存在</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_036" xml:space="preserve">[模组] 安装完成：{0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_037" xml:space="preserve">数据同步时间：{0:yyyy-MM-dd HH:mm}（MCIM 缓存）</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_038" xml:space="preserve">更新于 {0}</system:String>
+  <system:String x:Key="Lang_ModBrowserViewModel_039" xml:space="preserve">{0} 次下载</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_014" xml:space="preserve">在 Minecraft 多人游戏中可直接连接：{0}</system:String>
+  <system:String x:Key="Lang_MultiplayerViewModel_015" xml:space="preserve">联机核心已就绪：{0}</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_014" xml:space="preserve">已存在，跳过：{0} → {1}</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_015" xml:space="preserve">完成：新增 {0} 个文件 → {1}</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_016" xml:space="preserve">[资源包] 热门资源包命中缓存（{0}，{1} 条）</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_017" xml:space="preserve">[资源包] 热门资源包：{0} 个</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_018" xml:space="preserve">热门资源包加载失败：{0}</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_019" xml:space="preserve">热门资源包：已加载 {0} 个（共 {1} 条命中）</system:String>
+  <system:String x:Key="Lang_ResourcePackBrowserViewModel_020" xml:space="preserve">热门资源包：{0} 个（{1} · 按下载量）</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_010" xml:space="preserve">共 {0} 个 Mod，已启用 {1} 个</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_011" xml:space="preserve">文件夹不存在：{0}</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_012" xml:space="preserve">无法打开文件夹：{0}</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_013" xml:space="preserve">已打开：{0}</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_014" xml:space="preserve">启动脚本已导出：{0}</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_015" xml:space="preserve">Mod 文件不存在：{0}</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_016" xml:space="preserve">目标文件已存在：{0}</system:String>
+  <system:String x:Key="Lang_VersionSettingsViewModel_017" xml:space="preserve">已安装 Mod：{0}</system:String>
+  <system:String x:Key="Lang_MainWindow.axaml_002" xml:space="preserve">无法开始整合包安装：{0}</system:String>
+  <system:String x:Key="Lang_MicrosoftLoginDialog.axaml_003" xml:space="preserve">读取剪贴板失败：{0}</system:String>
+  <system:String x:Key="Lang_ModpackNameDialog.axaml_001" xml:space="preserve">校验实例名称失败：{0}</system:String>
+</ResourceDictionary>

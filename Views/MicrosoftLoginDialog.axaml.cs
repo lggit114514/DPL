@@ -1,14 +1,20 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using DPL.Services;
 
 namespace DPL.Views;
 
 /// <summary>
-/// 微软登录辅助窗口：负责引导用户在浏览器中登录，并回收浏览器跳转后的网址。
+/// 微软登录辅助卡片：负责引导用户在浏览器中登录，并回收浏览器跳转后的网址。
 /// 之所以需要这一步：CmlLib 的 .NET 版本不提供内嵌登录界面（默认 WebUI 实现会直接抛异常）。
 /// </summary>
-public partial class MicrosoftLoginDialog : Window
+public partial class MicrosoftLoginDialog : OverlayDialog
 {
+    /// <inheritdoc />
+    public override double DialogWidth => 600;
+
     private readonly Func<string, string?> _validate;
     private readonly Action _reopenBrowser;
 
@@ -32,13 +38,13 @@ public partial class MicrosoftLoginDialog : Window
         _reopenBrowser = reopenBrowser;
     }
 
-    /// <summary>
-    /// 打开窗口时把焦点放到输入框，方便用户直接 Ctrl+V。
-    /// </summary>
-    protected override void OnOpened(EventArgs e)
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        base.OnOpened(e);
-        UrlBox.Focus();
+        base.OnAttachedToVisualTree(e);
+
+        // 卡片挂到覆盖层之后再把焦点放到输入框，方便用户直接 Ctrl+V。
+        Dispatcher.UIThread.Post(() => UrlBox.Focus());
     }
 
     /// <summary>
@@ -70,10 +76,10 @@ public partial class MicrosoftLoginDialog : Window
     {
         try
         {
-            var clipboard = Clipboard;
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
             if (clipboard is null)
             {
-                ShowError("无法访问剪贴板，请手动粘贴");
+                ShowError(Language.Get("Lang_MicrosoftLoginDialog.axaml_001"));
                 return;
             }
 
@@ -82,7 +88,7 @@ public partial class MicrosoftLoginDialog : Window
 #pragma warning restore CS0618
             if (string.IsNullOrWhiteSpace(text))
             {
-                ShowError("剪贴板里没有文本，请先在浏览器地址栏复制网址");
+                ShowError(Language.Get("Lang_MicrosoftLoginDialog.axaml_002"));
                 return;
             }
 
@@ -91,7 +97,7 @@ public partial class MicrosoftLoginDialog : Window
         }
         catch (Exception ex)
         {
-            ShowError($"读取剪贴板失败：{ex.Message}");
+            ShowError(Language.Format("Lang_MicrosoftLoginDialog.axaml_003", ex.Message));
         }
     }
 

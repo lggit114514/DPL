@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using DPL.ViewModels;
+using DPL.Services;
 
 namespace DPL.Views;
 
@@ -20,6 +21,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // 所有二级弹窗都渲染在这个覆盖层里，不再创建独立的系统窗口。
+        DialogService.Initialize(DialogHost);
 
         // XAML 里已通过 DragDrop.DragOver / DragDrop.Drop 绑定事件；
         // 这里再显式打开允许拖拽，并注册路由事件作为兜底（处理器里有 e.Handled 防重复）。
@@ -68,7 +72,7 @@ public partial class MainWindow : Window
         if (viewModel.IsInstalling)
         {
             viewModel.StatusIsError = true;
-            viewModel.StatusMessage = "已有安装任务正在进行，请等待完成或先取消";
+            viewModel.StatusMessage = Language.Get("Lang_MainWindowViewModel_039");
             return;
         }
 
@@ -85,13 +89,13 @@ public partial class MainWindow : Window
 
         var defaultName = Path.GetFileNameWithoutExtension(archivePath);
         if (string.IsNullOrWhiteSpace(defaultName))
-            defaultName = "整合包实例";
+            defaultName = Language.Get("Lang_MainWindow.axaml_001");
 
         _isModpackDialogOpen = true;
         try
         {
             var dialog = new ModpackNameDialog(defaultName, viewModel.ValidateModpackInstanceName);
-            var name = await dialog.ShowDialog<string?>(this);
+            var name = await DialogService.ShowAsync<string?>(dialog);
 
             if (!string.IsNullOrWhiteSpace(name))
                 await viewModel.InstallModpackAsync(archivePath, name);
@@ -99,7 +103,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             viewModel.StatusIsError = true;
-            viewModel.StatusMessage = $"无法开始整合包安装：{ex.Message}";
+            viewModel.StatusMessage = Language.Format("Lang_MainWindow.axaml_002", ex.Message);
         }
         finally
         {

@@ -1,37 +1,39 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DPL.Controls"
              xmlns:vm="using:DPL.ViewModels"
              x:Class="DPL.Views.ResourcePackView"
              x:DataType="vm:ResourcePackBrowserViewModel">
 
   <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,14,24,14"
-        IsVisible="{Binding IsActive}">
+        IsVisible="{Binding IsActive}"
+        controls:EntranceTrigger.Enabled="True">
 
     <!-- ==================== 标题 ==================== -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12" Classes="stagger step1">
       <StackPanel Spacing="5">
-        <TextBlock Text="资源包下载" Classes="pageTitle" />
+        <TextBlock Text="{DynamicResource Lang_DownloadHubView_009}" Classes="pageTitle" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="{Binding TargetText}" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
         </StackPanel>
       </StackPanel>
 
       <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
-        <TextBlock Text="Modrinth（只按游戏版本过滤，与加载器无关）" Classes="muted" FontSize="10.5" />
+        <TextBlock Text="{DynamicResource Lang_ResourcePackView_001}" Classes="muted" FontSize="10.5" />
       </StackPanel>
     </Grid>
 
     <!-- ==================== 搜索栏 ==================== -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-      <TextBox Text="{Binding SearchText, Mode=TwoWay}" Watermark="搜索资源包（材质包），例如 Fresh Animations"
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,12" Classes="stagger step2">
+      <TextBox Text="{Binding SearchText, Mode=TwoWay}" Watermark="{DynamicResource Lang_ResourcePackView_002}"
                FontSize="12.5" VerticalAlignment="Center" />
-      <Button Grid.Column="1" Theme="{StaticResource PrimaryButtonTheme}" Content="搜索"
-              Command="{Binding SearchCommand}" IsEnabled="{Binding IsIdle}"
+      <Button Grid.Column="1" Theme="{StaticResource PrimaryButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_004}"
+              Command="{Binding SearchCommand}" IsEnabled="{Binding CanSearch}"
               Padding="24,8" Margin="10,0,0,0" />
     </Grid>
 
     <!-- ==================== 结果 + 版本 ==================== -->
-    <Grid Grid.Row="2" ColumnDefinitions="*,320" ColumnSpacing="12">
+    <Grid Grid.Row="2" ColumnDefinitions="*,320" ColumnSpacing="12" Classes="stagger step3">
 
       <!-- 结果列表 -->
       <Border Background="{DynamicResource CardBackgroundBrush}"
@@ -76,17 +78,17 @@
             <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasPopularError}">
               <TextBlock Text="{Binding PopularError}" Classes="error" FontSize="10.5"
                          TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="460" />
-              <Button Theme="{StaticResource GhostButtonTheme}" Content="重试"
+              <Button Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_005}"
                       Command="{Binding RetryPopularCommand}" Padding="12,4" FontSize="10.5" />
             </StackPanel>
             <TextBlock Text="{Binding PopularEmptyText}" FontSize="11" Classes="muted"
                        IsVisible="{Binding ShowPopularEmpty}" />
-            <TextBlock Text="正在加载热门资源包…" FontSize="10.5" Classes="muted"
+            <TextBlock Text="{DynamicResource Lang_ResourcePackView_003}" FontSize="10.5" Classes="muted"
                        IsVisible="{Binding IsLoadingPopular}" />
           </StackPanel>
 
           <!-- 热门：加载更多（offset 分页） -->
-          <Button Grid.Row="3" Theme="{StaticResource GhostButtonTheme}" Content="加载更多"
+          <Button Grid.Row="3" Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_006}"
                   Command="{Binding LoadMorePopularCommand}"
                   IsVisible="{Binding CanLoadMorePopular}"
                   HorizontalAlignment="Center" Padding="18,6" FontSize="11" Margin="0,8,0,2" />
@@ -98,7 +100,7 @@
               BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
               CornerRadius="12" Padding="12">
         <Grid RowDefinitions="Auto,*,Auto,Auto">
-          <TextBlock Grid.Row="0" Text="兼容版本" Classes="sectionTitle" Margin="0,0,0,8" />
+          <TextBlock Grid.Row="0" Text="{DynamicResource Lang_ModBrowserView_007}" Classes="sectionTitle" Margin="0,0,0,8" />
 
           <ListBox Grid.Row="1" ItemsSource="{Binding Versions}"
                    SelectedItem="{Binding SelectedVersion, Mode=TwoWay}"
@@ -118,8 +120,8 @@
                      TextWrapping="Wrap" Margin="0,8,0,0"
                      IsVisible="{Binding HasError}" />
 
-          <Button Grid.Row="3" Theme="{StaticResource PrimaryButtonTheme}" Content="下载到 resourcepacks"
-                  Command="{Binding DownloadCommand}" IsEnabled="{Binding IsIdle}"
+          <Button Grid.Row="3" Theme="{StaticResource PrimaryButtonTheme}" Content="{DynamicResource Lang_ResourcePackView_004}"
+                  Command="{Binding DownloadCommand}" IsEnabled="{Binding CanDownload}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                   Padding="0,10" FontSize="12" Margin="0,10,0,0" />
         </Grid>
@@ -127,7 +129,7 @@
     </Grid>
 
     <!-- ==================== 状态 / 进度 ==================== -->
-    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,10,0,0" Classes="stagger step4">
       <TextBlock Text="{Binding StatusText}" Classes="statusText" FontSize="11.5"
                  TextWrapping="Wrap" VerticalAlignment="Center" />
       <ProgressBar Grid.Column="1" Width="180" Height="6" Minimum="0" Maximum="100"

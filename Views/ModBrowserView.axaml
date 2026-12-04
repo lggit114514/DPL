@@ -1,23 +1,25 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DPL.Controls"
              xmlns:vm="using:DPL.ViewModels"
              x:Class="DPL.Views.ModBrowserView"
              x:DataType="vm:ModBrowserViewModel">
 
   <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,14,24,14"
-        IsVisible="{Binding IsActive}">
+        IsVisible="{Binding IsActive}"
+        controls:EntranceTrigger.Enabled="True">
 
     <!-- ==================== 标题 ==================== -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12" Classes="stagger step1">
       <StackPanel Spacing="5">
-        <TextBlock Text="Mod下载" Classes="pageTitle" />
+        <TextBlock Text="{DynamicResource Lang_ModBrowserView_001}" Classes="pageTitle" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="{Binding TargetText}" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
         </StackPanel>
       </StackPanel>
 
       <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
-        <Button Theme="{StaticResource GhostButtonTheme}" Content="重新探测下载源"
+        <Button Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_002}"
                 Command="{Binding RefreshSourceCommand}" Padding="12,6" FontSize="11" />
         <TextBlock Text="{Binding SourceStatusText}" Classes="muted" FontSize="10.5"
                    HorizontalAlignment="Right" />
@@ -27,18 +29,18 @@
     </Grid>
 
     <!-- ==================== 搜索栏 ==================== -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
-      <TextBox Text="{Binding SearchText, Mode=TwoWay}" Watermark="搜索Mod ；留空显示热门Mod"
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12" Classes="stagger step2">
+      <TextBox Text="{Binding SearchText, Mode=TwoWay}" Watermark="{DynamicResource Lang_ModBrowserView_003}"
                FontSize="12.5" VerticalAlignment="Center" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding SourceOptions}"
                 SelectedIndex="{Binding SourceIndex, Mode=TwoWay}"
                 Width="150" Margin="10,0" VerticalAlignment="Center" />
-      <Button Grid.Column="2" Theme="{StaticResource PrimaryButtonTheme}" Content="搜索"
-              Command="{Binding SearchCommand}" IsEnabled="{Binding IsIdle}" Padding="24,8" />
+      <Button Grid.Column="2" Theme="{StaticResource PrimaryButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_004}"
+              Command="{Binding SearchCommand}" IsEnabled="{Binding CanSearch}" Padding="24,8" />
     </Grid>
 
     <!-- ==================== 结果 + 版本 ==================== -->
-    <Grid Grid.Row="2" ColumnDefinitions="*,320" ColumnSpacing="12">
+    <Grid Grid.Row="2" ColumnDefinitions="*,320" ColumnSpacing="12" Classes="stagger step3">
 
       <!-- 结果列表 -->
       <Border Background="{DynamicResource CardBackgroundBrush}"
@@ -88,7 +90,7 @@
                       IsVisible="{Binding HasPopularError}">
             <TextBlock Text="{Binding PopularError}" Classes="error" FontSize="10.5"
                        TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="560" />
-            <Button Theme="{StaticResource GhostButtonTheme}" Content="重试"
+            <Button Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_005}"
                     Command="{Binding RetryPopularCommand}" Padding="12,4" FontSize="10.5" />
           </StackPanel>
 
@@ -97,7 +99,7 @@
                      Margin="10,6,10,0" IsVisible="{Binding ShowPopularEmpty}" />
 
           <!-- 加载更多 -->
-          <Button Grid.Row="3" Theme="{StaticResource GhostButtonTheme}" Content="加载更多"
+          <Button Grid.Row="3" Theme="{StaticResource GhostButtonTheme}" Content="{DynamicResource Lang_ModBrowserView_006}"
                   Command="{Binding LoadMorePopularCommand}"
                   IsVisible="{Binding CanLoadMorePopular}"
                   HorizontalAlignment="Center" Padding="18,6" FontSize="11" Margin="0,8,0,2" />
@@ -109,7 +111,7 @@
               BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
               CornerRadius="12" Padding="12">
         <Grid RowDefinitions="Auto,*,Auto,Auto">
-          <TextBlock Grid.Row="0" Text="兼容版本" Classes="sectionTitle" Margin="0,0,0,8" />
+          <TextBlock Grid.Row="0" Text="{DynamicResource Lang_ModBrowserView_007}" Classes="sectionTitle" Margin="0,0,0,8" />
 
           <ListBox Grid.Row="1" ItemsSource="{Binding Versions}"
                    SelectedItem="{Binding SelectedVersion, Mode=TwoWay}"
@@ -130,20 +132,20 @@
                      TextWrapping="Wrap" Margin="0,6,0,0" IsVisible="{Binding HasError}" />
 
           <Button Grid.Row="3" Theme="{StaticResource PrimaryButtonTheme}" Content="{Binding DownloadText}"
-                  Command="{Binding DownloadCommand}" IsEnabled="{Binding IsIdle}"
+                  Command="{Binding DownloadCommand}" IsEnabled="{Binding CanDownload}"
                   HorizontalAlignment="Stretch" Margin="0,10,0,0" />
         </Grid>
       </Border>
     </Grid>
 
     <!-- ==================== 底部进度 ==================== -->
-    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0">
-      <TextBlock Text="进度" Classes="fieldLabel" VerticalAlignment="Center" Margin="0,0,10,0" />
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0" Classes="stagger step4">
+      <TextBlock Text="{DynamicResource Lang_ModBrowserView_008}" Classes="fieldLabel" VerticalAlignment="Center" Margin="0,0,10,0" />
       <ProgressBar Grid.Column="1" Value="{Binding ProgressPercent}" Maximum="100"
                    Height="6" VerticalAlignment="Center" />
       <TextBlock Grid.Column="2" Text="{Binding SpeedText}" FontSize="10.5" Classes="accent"
                  Margin="10,0,0,0" VerticalAlignment="Center" MinWidth="76"
-                 ToolTip.Tip="实时下载速度" />
+                 ToolTip.Tip="{DynamicResource Lang_ModBrowserView_009}" />
       <TextBlock Grid.Column="3" Text="{Binding StatusText}" FontSize="10.5" Classes="secondary"
                  Margin="10,0,0,0" VerticalAlignment="Center" MaxWidth="360" TextWrapping="Wrap" />
     </Grid>

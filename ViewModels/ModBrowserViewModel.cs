@@ -17,6 +17,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
     private readonly Func<string?> _apiKeyProvider;
     private readonly Func<int>? _threadCountProvider;
     private readonly Action<string> _logSink;
+    private readonly DownloadManagerService _downloadManager;
 
     private ModSourceRouter? _router;
     private ModDependencyResolver? _resolver;
@@ -26,7 +27,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
 
     private string _searchText = string.Empty;
     private int _sourceIndex;
-    private string _sourceStatusText = "尚未探测下载源";
+    private string _sourceStatusText = Language.Get("Lang_ModBrowserViewModel_001");
     private string _syncAtText = string.Empty;
     private ModTarget? _target;
     private ModResultViewModel? _selectedResult;
@@ -42,7 +43,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
     private string _popularError = string.Empty;
     private string _popularNotice = string.Empty;
     private double _progressPercent;
-    private string _statusText = "输入关键字搜索模组（例如 fabric api、jei）";
+    private string _statusText = Language.Get("Lang_ModBrowserViewModel_002");
     private string _speedText = string.Empty;
     private string _errorText = string.Empty;
     private bool _isActive;
@@ -54,18 +55,21 @@ public sealed class ModBrowserViewModel : ViewModelBase
     /// <param name="apiKeyProvider">获取 CurseForge API Key。</param>
     /// <param name="logSink">日志输出到主界面的日志面板。</param>
     /// <param name="threadCountProvider">获取用户设置的下载线程数（1-32）。</param>
+    /// <param name="downloadManager">全局下载任务管理器；为空时使用应用单例。</param>
     public ModBrowserViewModel(
         Func<ModTarget?> targetProvider,
         Func<string?> apiKeyProvider,
         Action<string> logSink,
-        Func<int>? threadCountProvider = null)
+        Func<int>? threadCountProvider = null,
+        DownloadManagerService? downloadManager = null)
     {
         _targetProvider = targetProvider;
         _apiKeyProvider = apiKeyProvider;
         _threadCountProvider = threadCountProvider;
         _logSink = logSink;
+        _downloadManager = downloadManager ?? DownloadManagerService.Instance;
 
-        SourceOptions = new ObservableCollection<string> { "自动（择优）", "Modrinth", "CurseForge" };
+        SourceOptions = new ObservableCollection<string> { Language.Get("Lang_ModBrowserViewModel_003"), "Modrinth", "CurseForge" };
 
         SearchCommand = new AsyncRelayCommand(_ => SearchAsync()) { ErrorHandler = ShowError };
         RefreshSourceCommand = new AsyncRelayCommand(_ => RefreshSourceStatusAsync()) { ErrorHandler = ShowError };
@@ -155,7 +159,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
         {
             _target = _targetProvider();
             return _target is null
-                ? "未选择实例：请先在「本地启动」页选择一个已安装的版本"
+                ? Language.Get("Lang_ModBrowserViewModel_004")
                 : $"{_target.DisplayText} · mods：{_target.ModsDirectory}";
         }
     }
@@ -189,7 +193,11 @@ public sealed class ModBrowserViewModel : ViewModelBase
         private set
         {
             if (SetProperty(ref _isSearching, value))
+            {
                 OnPropertyChanged(nameof(IsIdle));
+                OnPropertyChanged(nameof(CanSearch));
+                OnPropertyChanged(nameof(CanDownload));
+            }
         }
     }
 
@@ -202,6 +210,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
             if (SetProperty(ref _isDownloading, value))
             {
                 OnPropertyChanged(nameof(IsIdle));
+                OnPropertyChanged(nameof(CanDownload));
                 OnPropertyChanged(nameof(DownloadText));
             }
         }
@@ -209,6 +218,17 @@ public sealed class ModBrowserViewModel : ViewModelBase
 
     /// <summary>是否空闲。</summary>
     public bool IsIdle => !IsSearching && !IsDownloading && !IsLoadingPopular;
+
+    /// <summary>
+    /// 搜索按钮是否可用。只取决于搜索本身；下载过程中仍可继续搜索，
+    /// 不能绑定 IsDownloading / IsIdle。
+    /// </summary>
+    public bool CanSearch => !IsSearching && !IsLoadingPopular;
+
+    /// <summary>
+    /// 下载按钮是否可用。只取决于下载/搜索本身，不联动搜索框。
+    /// </summary>
+    public bool CanDownload => !IsDownloading && !IsSearching;
 
     /// <summary>当前是否展示“热门模组”列表（搜索框为空时）。</summary>
     public bool IsPopularMode
@@ -225,7 +245,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
     }
 
     /// <summary>结果区标题：热门模组 / 搜索结果。</summary>
-    public string ResultsTitle => IsPopularMode ? "热门模组（按下载量）" : "搜索结果";
+    public string ResultsTitle => IsPopularMode ? Language.Get("Lang_ModBrowserViewModel_005") : Language.Get("Lang_ModBrowserViewModel_006");
 
     /// <summary>是否正在加载热门列表。</summary>
     public bool IsLoadingPopular
@@ -237,6 +257,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
                 return;
 
             OnPropertyChanged(nameof(IsIdle));
+            OnPropertyChanged(nameof(CanSearch));
             OnPropertyChanged(nameof(ShowPopularEmpty));
         }
     }
@@ -287,7 +308,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
     public bool ShowPopularEmpty => IsPopularMode && !HasPopularItems && !IsLoadingPopular && !HasPopularError;
 
     /// <summary>热门列表空状态文案。</summary>
-    public string PopularEmptyText => "暂无热门模组，试试搜索";
+    public string PopularEmptyText => Language.Get("Lang_ModBrowserViewModel_007");
 
     /// <summary>是否还能“加载更多”。</summary>
     public bool CanLoadMorePopular
@@ -341,7 +362,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorText);
 
     /// <summary>下载按钮文字。</summary>
-    public string DownloadText => IsDownloading ? "正在下载…" : "下载到 mods";
+    public string DownloadText => IsDownloading ? Language.Get("Lang_ModBrowserViewModel_008") : Language.Get("Lang_ModBrowserViewModel_009");
 
     /// <summary>搜索命令。</summary>
     public ICommand SearchCommand { get; }
@@ -368,13 +389,13 @@ public sealed class ModBrowserViewModel : ViewModelBase
 
         if (_target is null)
         {
-            StatusText = "请先在「本地启动」页选择一个已安装的版本";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_010");
             return;
         }
 
         if (_target.Loader is null)
         {
-            StatusText = "当前实例是原版，未安装模组加载器；仍可浏览模组，但下载的模组不会生效";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_011");
         }
 
         await RefreshSourceStatusAsync().ConfigureAwait(true);
@@ -392,13 +413,13 @@ public sealed class ModBrowserViewModel : ViewModelBase
         try
         {
             EnsureServices();
-            SourceStatusText = "正在探测下载源…";
+            SourceStatusText = Language.Get("Lang_ModBrowserViewModel_012");
             var status = await _router!.ProbeAsync().ConfigureAwait(true);
             SourceStatusText = status.Text;
         }
         catch (Exception ex)
         {
-            SourceStatusText = $"探测失败：{ex.Message}";
+            SourceStatusText = Language.Format("Lang_ModBrowserViewModel_026", ex.Message);
         }
     }
 
@@ -407,7 +428,8 @@ public sealed class ModBrowserViewModel : ViewModelBase
     /// </summary>
     public async Task SearchAsync()
     {
-        if (IsSearching || IsDownloading || IsLoadingPopular)
+        // 下载过程中允许继续搜索；搜索只影响结果列表，不会取消当前下载。
+        if (IsSearching || IsLoadingPopular)
             return;
 
         var target = _targetProvider();
@@ -415,7 +437,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
 
         if (target is null)
         {
-            ShowError(new InvalidOperationException("请先在「本地启动」页选择一个已安装的版本"));
+            ShowError(new InvalidOperationException(Language.Get("Lang_ModBrowserViewModel_010")));
             return;
         }
 
@@ -432,7 +454,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
         IsPopularMode = false;
         CanLoadMorePopular = false;
         ErrorText = string.Empty;
-        StatusText = "正在搜索…";
+        StatusText = Language.Get("Lang_ModBrowserViewModel_013");
         Results.Clear();
         Versions.Clear();
         SelectedResult = null;
@@ -454,7 +476,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
                 : $"找到 {Results.Count} 个结果（{target.GameVersion} · {target.LoaderText}）";
 
             if (!string.IsNullOrWhiteSpace(outcome.Notice))
-                _logSink("[模组] " + outcome.Notice);
+                _logSink(Language.Get("Lang_ModBrowserViewModel_014") + outcome.Notice);
 
             SourceStatusText = await GetStatusTextAsync().ConfigureAwait(true);
             UpdateSyncAtText();
@@ -465,10 +487,10 @@ public sealed class ModBrowserViewModel : ViewModelBase
         catch (MineKuaiRateLimitException ex)
         {
             // 429：不重试、不降级，提示用户稍后再试（限流窗口内不会再有请求）。
-            StatusText = "麦块搜索限流中，已暂停请求";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_015");
             ErrorText = ex.Message;
-            SourceStatusText = "麦块 API 限流（429），请稍后再试";
-            _logSink("[模组] " + ex.Message);
+            SourceStatusText = Language.Get("Lang_ModBrowserViewModel_016");
+            _logSink(Language.Get("Lang_ModBrowserViewModel_014") + ex.Message);
         }
         catch (Exception ex)
         {
@@ -508,19 +530,19 @@ public sealed class ModBrowserViewModel : ViewModelBase
                 Versions.Add(new ModVersionViewModel(version, fetch.Source));
 
             if (!string.IsNullOrWhiteSpace(fetch.Notice))
-                _logSink("[模组] " + fetch.Notice);
+                _logSink(Language.Get("Lang_ModBrowserViewModel_014") + fetch.Notice);
 
             UpdateSyncAtText();
 
             StatusText = Versions.Count == 0
                 ? $"{result.Item.Project.Name} 没有与 {target.GameVersion} / {target.LoaderText} 兼容的版本"
-                : $"{result.Item.Project.Name}：{Versions.Count} 个兼容版本（来源 {fetch.Source}）";
+                : Language.Format("Lang_ModBrowserViewModel_027", result.Item.Project.Name, Versions.Count, fetch.Source);
 
             SelectedVersion = Versions.FirstOrDefault();
         }
         catch (Exception ex)
         {
-            ErrorText = $"获取版本失败：{ex.Message}";
+            ErrorText = Language.Format("Lang_ModBrowserViewModel_028", ex.Message);
         }
         finally
         {
@@ -573,24 +595,24 @@ public sealed class ModBrowserViewModel : ViewModelBase
             SelectedResult = null;
 
             StatusText = HasPopularItems
-                ? $"热门模组：{Results.Count} 个（{target.GameVersion} · {target.LoaderText}，按下载量排序）"
+                ? Language.Format("Lang_ModBrowserViewModel_029", Results.Count, target.GameVersion, target.LoaderText)
                 : PopularEmptyText;
 
             if (!result.UsedGameVersionFilter && HasPopularItems)
-                PopularNotice = "该游戏版本暂无热门模组，已放宽版本过滤";
+                PopularNotice = Language.Get("Lang_ModBrowserViewModel_017");
         }
         catch (MineKuaiRateLimitException ex)
         {
             // 429：停止请求，保留已有结果，只给轻量提示。
-            PopularNotice = "请求过于频繁，稍后再试";
-            StatusText = "热门列表限流中，已展示已有结果";
-            _logSink("[模组] " + ex.Message);
+            PopularNotice = Language.Get("Lang_ModBrowserViewModel_018");
+            StatusText = Language.Get("Lang_ModBrowserViewModel_019");
+            _logSink(Language.Get("Lang_ModBrowserViewModel_014") + ex.Message);
         }
         catch (Exception ex)
         {
-            PopularError = $"热门模组加载失败：{ex.Message}";
+            PopularError = Language.Format("Lang_ModBrowserViewModel_030", ex.Message);
             StatusText = PopularError;
-            _logSink("[模组] " + PopularError);
+            _logSink(Language.Get("Lang_ModBrowserViewModel_014") + PopularError);
         }
         finally
         {
@@ -628,17 +650,17 @@ public sealed class ModBrowserViewModel : ViewModelBase
             _popularTotal = page.Total;
             HasPopularItems = Results.Count > 0;
             CanLoadMorePopular = Results.Count < _popularTotal && page.Items.Count > 0;
-            StatusText = $"热门模组：已加载 {Results.Count} / {_popularTotal} 个";
+            StatusText = Language.Format("Lang_ModBrowserViewModel_031", Results.Count, _popularTotal);
         }
         catch (MineKuaiRateLimitException ex)
         {
-            PopularNotice = "请求过于频繁，稍后再试";
-            _logSink("[模组] " + ex.Message);
+            PopularNotice = Language.Get("Lang_ModBrowserViewModel_018");
+            _logSink(Language.Get("Lang_ModBrowserViewModel_014") + ex.Message);
         }
         catch (Exception ex)
         {
-            PopularError = $"加载更多失败：{ex.Message}";
-            _logSink("[模组] " + PopularError);
+            PopularError = Language.Format("Lang_ModBrowserViewModel_032", ex.Message);
+            _logSink(Language.Get("Lang_ModBrowserViewModel_014") + PopularError);
         }
         finally
         {
@@ -659,13 +681,13 @@ public sealed class ModBrowserViewModel : ViewModelBase
 
         if (target is null)
         {
-            ShowError(new InvalidOperationException("请先选择一个已安装的版本"));
+            ShowError(new InvalidOperationException(Language.Get("Lang_ModBrowserViewModel_020")));
             return;
         }
 
         if (SelectedResult is null || SelectedVersion is null)
         {
-            ErrorText = "请先搜索并选择一个模组版本";
+            ErrorText = Language.Get("Lang_ModBrowserViewModel_021");
             return;
         }
 
@@ -675,16 +697,19 @@ public sealed class ModBrowserViewModel : ViewModelBase
         ProgressPercent = 0;
         SpeedText = string.Empty;
 
+        var downloadTask = _downloadManager.CreateTask(
+            SelectedVersion.Version.FileName,
+            SelectedVersion.Version.FileSize);
         try
         {
-            StatusText = "正在解析依赖…";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_022");
             var resolution = await _resolver!.ResolveAsync(
                 SelectedResult.Item.Project,
                 SelectedVersion.Version,
                 target.GameVersion,
                 target.Loader).ConfigureAwait(true);
 
-            _logSink($"[模组] 解析到 {resolution.Files.Count} 个文件：" +
+            _logSink(Language.Format("Lang_ModBrowserViewModel_033", resolution.Files.Count) +
                      string.Join("、", resolution.ResolvedProjects));
 
             var progress = new UiProgress<ModDownloadProgress>(info =>
@@ -692,25 +717,31 @@ public sealed class ModBrowserViewModel : ViewModelBase
                 ProgressPercent = info.Percent;
                 SpeedText = info.SpeedText;
                 StatusText = $"{info.Stage}（{info.FileIndex}/{info.FileCount}）";
+                _downloadManager.ReportProgress(
+                    downloadTask, info.Percent, info.DownloadedBytes, info.TotalBytes);
             });
 
             var report = await _installer!.InstallAsync(
                 resolution.Files,
                 target.ModsDirectory,
-                progress).ConfigureAwait(true);
+                progress,
+                downloadTask.CancellationToken).ConfigureAwait(true);
 
             ProgressPercent = 100;
-            StatusText = $"完成：新增 {report.SavedFiles.Count} 个文件" +
-                         (report.SkippedFiles.Count > 0 ? $"，{report.SkippedFiles.Count} 个已存在" : string.Empty) +
+            StatusText = Language.Format("Lang_ModBrowserViewModel_034", report.SavedFiles.Count) +
+                         (report.SkippedFiles.Count > 0 ? Language.Format("Lang_ModBrowserViewModel_035", report.SkippedFiles.Count) : string.Empty) +
                          $" → {target.ModsDirectory}";
-            _logSink($"[模组] 安装完成：{string.Join("、", report.SavedFiles.Select(Path.GetFileName))}");
+            _downloadManager.CompleteTask(downloadTask.TaskId);
+            _logSink(Language.Format("Lang_ModBrowserViewModel_036", string.Join("、", report.SavedFiles.Select(Path.GetFileName))));
         }
         catch (OperationCanceledException)
         {
-            StatusText = "已取消下载";
+            StatusText = Language.Get("Lang_ModBrowserViewModel_023");
+            _downloadManager.CancelTask(downloadTask.TaskId);
         }
         catch (Exception ex)
         {
+            _downloadManager.FailTask(downloadTask.TaskId, ex.Message);
             ShowError(ex);
         }
         finally
@@ -742,11 +773,11 @@ public sealed class ModBrowserViewModel : ViewModelBase
             DownloadThreadCount = threadCount,
         };
         var http = new ModHttp(config);
-        http.LogWritten += message => _logSink("[模组] " + message);
+        http.LogWritten += message => _logSink(Language.Get("Lang_ModBrowserViewModel_014") + message);
 
         _router = new ModSourceRouter(config, http);
         _resolver = new ModDependencyResolver(_router, config);
-        _resolver.LogWritten += message => _logSink("[模组] " + message);
+        _resolver.LogWritten += message => _logSink(Language.Get("Lang_ModBrowserViewModel_014") + message);
         _installer = new ModInstallService(_router, http, config);
         _routerApiKey = apiKey;
         _routerThreadCount = threadCount;
@@ -760,7 +791,7 @@ public sealed class ModBrowserViewModel : ViewModelBase
         var syncAt = _router?.LastSyncAt;
         SyncAtText = syncAt is null
             ? string.Empty
-            : $"数据同步时间：{syncAt.Value.ToLocalTime():yyyy-MM-dd HH:mm}（MCIM 缓存）";
+            : Language.Format("Lang_ModBrowserViewModel_037", syncAt.Value.ToLocalTime());
     }
 
     /// <summary>
@@ -788,8 +819,8 @@ public sealed class ModBrowserViewModel : ViewModelBase
             ? download.Message
             : $"{ex.Message}";
 
-        StatusText = "操作失败，具体原因见上方提示";
-        _logSink("[模组] 失败：" + ErrorText);
+        StatusText = Language.Get("Lang_ModBrowserViewModel_024");
+        _logSink(Language.Get("Lang_ModBrowserViewModel_025") + ErrorText);
     }
 }
 
@@ -814,7 +845,7 @@ public sealed class ModResultViewModel
     public string SourceText => Item.Project.SourceText;
 
     /// <summary>更新时间文字。</summary>
-    public string UpdatedText => $"更新于 {Item.Project.UpdatedAtText}";
+    public string UpdatedText => Language.Format("Lang_ModBrowserViewModel_038", Item.Project.UpdatedAtText);
 
     /// <summary>简短描述。</summary>
     public string Description => Item.Project.Description;
@@ -823,7 +854,7 @@ public sealed class ModResultViewModel
     public string ChosenBecause => Item.ChosenBecause;
 
     /// <summary>下载量。</summary>
-    public string DownloadsText => $"{Item.Project.DownloadsText} 次下载";
+    public string DownloadsText => Language.Format("Lang_ModBrowserViewModel_039", Item.Project.DownloadsText);
 }
 
 /// <summary>

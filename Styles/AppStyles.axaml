@@ -76,6 +76,11 @@
           </Border>
         </ControlTemplate>
       </Setter>
+
+      <!-- 禁用时只让当前卡片变淡，不能影响同列表的其他卡片。 -->
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.5" />
+      </Style>
     </ControlTheme>
 
     <!-- ==================== 主按钮 ==================== -->
@@ -166,6 +171,11 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+      <!-- 导航按钮不参与键盘焦点，避免页面切换时焦点被自动分配到第一个按钮 -->
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Template">
         <ControlTemplate>
           <Border Name="Root"
@@ -186,6 +196,26 @@
       </Style>
       <Style Selector="^:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      </Style>
+      <!-- 双保险：即使某些主题/平台仍把焦点给到按钮，也不绘制任何焦点环、边框或背景 -->
+      <Style Selector="^:focus /template/ Border#Root">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+      </Style>
+      <Style Selector="^:focus-visible /template/ Border#Root">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+      </Style>
+      <Style Selector="^:focus">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+      </Style>
+      <Style Selector="^:focus-visible">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#Root">
+        <Setter Property="Background" Value="Transparent" />
       </Style>
     </ControlTheme>
 
@@ -467,4 +497,197 @@
     <Setter Property="FontSize" Value="11" />
   </Style>
 
+  <!-- ==================== 右侧内容区的关键帧阶梯入场 ==================== -->
+  <!--
+    使用 Style.Animations，而不是 Transitions。
+    .entrance 类出现时样式重新匹配，每一级 step 用 80ms 递增 Delay 强制重播：
+    Opacity 0 -> 1，RenderTransform 只沿 Y 轴 -30px -> 0，不含任何 Scale。
+  -->
+  <Style Selector=":is(Control).stagger">
+    <!-- 触发类不存在时（页面被切走）立即回到起点，不能保留上一次的最终值 -->
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform">
+      <TranslateTransform Y="-30" />
+    </Setter>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger">
+    <!-- 动画结束后由静态终态接管；切走时该样式被移除，元素立刻回到起点 -->
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform">
+      <TranslateTransform Y="0" />
+    </Setter>
+  </Style>
+  <!-- 只有带圆角的 Border 需要显式裁剪，避免位移/淡入动画帧出现直角 -->
+  <Style Selector=":is(Border).stagger">
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
+  <Style Selector=":is(Control).play :is(Control).stagger.step1">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step2">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.080" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step3">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.160" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step4">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.240" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step5">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.320" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step6">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.400" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step7">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.480" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step8">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.560" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step9">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.640" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step10">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.720" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step11">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.800" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(Control).play :is(Control).stagger.step12">
+    <Style.Animations>
+      <Animation Duration="0:0:0.4" Delay="0:0:0.880" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="-30" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
 </Styles>

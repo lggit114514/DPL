@@ -92,7 +92,7 @@ public sealed class MicrosoftAuthService : IMicrosoftAuthService, IDisposable
                 Kind = AccountKind.Microsoft,
                 Name = username,
                 Identifier = gameAccount.Identifier,
-                Uuid = gameAccount.Profile?.UUID,
+                Uuid = NormalizeUuid(gameAccount.Profile?.UUID),
                 Gamertag = gameAccount.Gamertag,
                 LastAccess = gameAccount.LastAccess,
             });
@@ -123,6 +123,23 @@ public sealed class MicrosoftAuthService : IMicrosoftAuthService, IDisposable
             authenticator.AddJEAuthenticator();
 
             session = await authenticator.ExecuteForLauncherAsync().ConfigureAwait(false);
+
+            // 登录成功时把游戏档案里的 UUID 写回 CmlLib 账号；某些旧账号文件只有
+            // JEProfile.id，直接读 Profile.UUID 可能是空值，这里做一次兜底持久化。
+            var loginAccount = handler.AccountManager.GetAccounts()
+                .OfType<JEGameAccount>()
+                .FirstOrDefault(a => string.Equals(
+                    a.Profile?.Username,
+                    session.Username,
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (loginAccount?.Profile is { } profile &&
+                string.IsNullOrWhiteSpace(profile.UUID) &&
+                !string.IsNullOrWhiteSpace(session.UUID))
+            {
+                profile.UUID = NormalizeUuid(session.UUID) ?? session.UUID;
+            }
+
             handler.AccountManager.SaveAccounts();
         }
         finally
@@ -134,11 +151,25 @@ public sealed class MicrosoftAuthService : IMicrosoftAuthService, IDisposable
         var matched = accounts.FirstOrDefault(a =>
             string.Equals(a.Name, session.Username, StringComparison.OrdinalIgnoreCase));
 
-        return matched ?? new AccountProfile
+        var sessionUuid = NormalizeUuid(session.UUID);
+        if (matched is not null)
+        {
+            return new AccountProfile
+            {
+                Kind = AccountKind.Microsoft,
+                Name = matched.Name,
+                Identifier = matched.Identifier,
+                Uuid = NormalizeUuid(matched.Uuid) ?? sessionUuid,
+                Gamertag = matched.Gamertag,
+                LastAccess = matched.LastAccess,
+            };
+        }
+
+        return new AccountProfile
         {
             Kind = AccountKind.Microsoft,
             Name = session.Username ?? "未知账号",
-            Uuid = session.UUID,
+            Uuid = sessionUuid,
             LastAccess = DateTime.Now,
         };
     }
@@ -247,6 +278,12 @@ public sealed class MicrosoftAuthService : IMicrosoftAuthService, IDisposable
 
         return _loginHandler;
     }
+
+    /// <summary>把 UUID 规范成 Crafatar / Mojang 都接受的 32 位小写形式。</summary>
+    private static string? NormalizeUuid(string? uuid)
+        => string.IsNullOrWhiteSpace(uuid)
+            ? null
+            : uuid.Replace("-", string.Empty).Trim().ToLowerInvariant();
 
     /// <summary>
     /// 按唯一标识查找账号；未指定时取最近使用的账号。

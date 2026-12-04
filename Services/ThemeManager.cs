@@ -161,6 +161,7 @@ public static class ThemeManager
         "TextPrimaryBrush", "TextSecondaryBrush", "TextMutedBrush",
         "AccentBrush", "AccentHoverBrush", "AccentPressedBrush", "AccentSoftBrush", "AccentForegroundBrush",
         "DangerBrush", "WarningBrush", "InfoBrush", "CodeBackgroundBrush",
+        "AvatarShadowColor",
         "GlassBloomBrush", "GlassBloomEffect",
 
         "VersionReleaseBackgroundBrush", "VersionReleaseTextBrush", "VersionReleaseBorderBrush",
@@ -297,6 +298,7 @@ public static class ThemeManager
             ["WarningBrush"] = Brush(p.Warning),
             ["InfoBrush"] = Brush(p.Info),
             ["CodeBackgroundBrush"] = Brush(p.CodeBackground),
+            ["AvatarShadowColor"] = Color.Parse(p.Light ? "#33000000" : "#99000000"),
 
             // 毛玻璃的柔和光晕（半透明斑点 + BlurEffect）
             ["GlassBloomBrush"] = CreateBloomBrush(p.Bloom),

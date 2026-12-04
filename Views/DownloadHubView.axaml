@@ -1,0 +1,195 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DPL.Controls"
+             xmlns:vm="using:DPL.ViewModels"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="DPL.Views.DownloadHubView"
+             x:DataType="vm:MainWindowViewModel"
+             controls:EntranceTrigger.Enabled="True">
+
+  <UserControl.Resources>
+    <ControlTheme x:Key="DownloadHubCardTheme" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="Padding" Value="24,22" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Root"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="18"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+
+      <Style Selector="^:pointerover /template/ Border#Root">
+        <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#Root">
+        <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      </Style>
+    </ControlTheme>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="Button.hubCard">
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform"
+                                         Duration="0:0:0.16"
+                                         Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+      <Setter Property="RenderTransform">
+        <ScaleTransform ScaleX="1" ScaleY="1" />
+      </Setter>
+    </Style>
+    <Style Selector="Button.hubCard:pointerover">
+      <Setter Property="RenderTransform">
+        <ScaleTransform ScaleX="1.025" ScaleY="1.025" />
+      </Setter>
+    </Style>
+    <Style Selector="Button.hubCard:pressed">
+      <Setter Property="RenderTransform">
+        <ScaleTransform ScaleX="0.99" ScaleY="0.99" />
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24,14,24,14">
+
+    <!-- ==================== 标题 ==================== -->
+    <StackPanel Grid.Row="0" Spacing="5" Margin="0,0,0,18" Classes="stagger step1">
+      <TextBlock Text="{DynamicResource Lang_DownloadHubView_001}" Classes="pageTitle" />
+      <TextBlock Text="{DynamicResource Lang_DownloadHubView_002}"
+                 Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- ==================== 三个入口卡片 ==================== -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="18"
+          VerticalAlignment="Center" MaxHeight="340">
+
+      <!-- 游戏本体 -->
+      <Grid Grid.Column="0" Classes="stagger step2">
+      <Button Theme="{StaticResource DownloadHubCardTheme}"
+              Classes="hubCard"
+              Command="{Binding OpenDownloadGameCommand}"
+              MinHeight="238">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+          <Border Width="64" Height="64" CornerRadius="18"
+                  Background="{DynamicResource AccentSoftBrush}"
+                  HorizontalAlignment="Left">
+            <material:MaterialIcon Kind="CubeOutline"
+                                   Width="36" Height="36"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Row="1" Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{DynamicResource Lang_DownloadHubView_003}" FontSize="18" FontWeight="SemiBold" />
+              <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="5"
+                      Padding="6,1" VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource Lang_DownloadHubView_004}" FontSize="9.5"
+                           Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource Lang_DownloadHubView_005}"
+                       Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <TextBlock Grid.Row="3" Text="{DynamicResource Lang_DownloadHubView_006}" Classes="accent"
+                     FontSize="12" FontWeight="SemiBold" />
+        </Grid>
+      </Button>
+      </Grid>
+
+      <!-- 模组 Mods -->
+      <Grid Grid.Column="1" Classes="stagger step3">
+      <Button Theme="{StaticResource DownloadHubCardTheme}"
+              Classes="hubCard"
+              Command="{Binding OpenDownloadModsCommand}"
+              MinHeight="238">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+          <Border Width="64" Height="64" CornerRadius="18"
+                  Background="{DynamicResource AccentSoftBrush}"
+                  HorizontalAlignment="Left">
+            <material:MaterialIcon Kind="PuzzleOutline"
+                                   Width="36" Height="36"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Row="1" Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{DynamicResource Lang_DownloadHubView_007}" FontSize="18" FontWeight="SemiBold" />
+              <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="5"
+                      Padding="6,1" VerticalAlignment="Center">
+              </Border>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource Lang_DownloadHubView_008}"
+                       Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <TextBlock Grid.Row="3" Text="{DynamicResource Lang_DownloadHubView_006}" Classes="accent"
+                     FontSize="12" FontWeight="SemiBold" />
+        </Grid>
+      </Button>
+      </Grid>
+
+      <!-- 资源包 ResourcePacks -->
+      <Grid Grid.Column="2" Classes="stagger step4">
+      <Button Theme="{StaticResource DownloadHubCardTheme}"
+              Classes="hubCard"
+              Command="{Binding OpenDownloadResourcePacksCommand}"
+              MinHeight="238">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+          <Border Width="64" Height="64" CornerRadius="18"
+                  Background="{DynamicResource AccentSoftBrush}"
+                  HorizontalAlignment="Left">
+            <material:MaterialIcon Kind="PaletteOutline"
+                                   Width="36" Height="36"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Row="1" Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{DynamicResource Lang_DownloadHubView_009}" FontSize="18" FontWeight="SemiBold" />
+            </StackPanel>
+            <TextBlock Text="{DynamicResource Lang_DownloadHubView_010}"
+                       Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <TextBlock Grid.Row="3" Text="{DynamicResource Lang_DownloadHubView_006}" Classes="accent"
+                     FontSize="12" FontWeight="SemiBold" />
+        </Grid>
+      </Button>
+      </Grid>
+    </Grid>
+
+    <!-- ==================== 底部说明 ==================== -->
+    <Border Grid.Row="2" Classes="stagger step5" Background="{DynamicResource CodeBackgroundBrush}"
+            CornerRadius="9" Padding="13,9" Margin="0,18,0,0">
+      <TextBlock Text="{DynamicResource Lang_DownloadHubView_011}"
+                 Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
+    </Border>
+  </Grid>
+</UserControl>

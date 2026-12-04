@@ -380,6 +380,69 @@ public sealed class MinecraftService : IMinecraftService, IDisposable
     }
 
     /// <inheritdoc />
+    public async Task<LaunchCommandInfo> BuildLaunchCommandAsync(
+        string versionName,
+        LaunchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var launcher = _launcher;
+        var javaPath = await ResolveJavaPathAsync(versionName, request.JavaPath, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(javaPath))
+            throw new InvalidOperationException("未找到可用的 Java 运行时，无法导出启动脚本。");
+
+        var session = MSession.CreateOfflineSession(request.PlayerName);
+        var launchOption = new MLaunchOption
+        {
+            Session = session,
+            Path = launcher.MinecraftPath,
+            JavaPath = javaPath,
+            MaximumRamMb = Math.Max(512, request.MaxMemoryMb),
+            ScreenWidth = Math.Max(0, request.WindowWidth),
+            ScreenHeight = Math.Max(0, request.WindowHeight),
+            FullScreen = request.FullScreen,
+            VersionType = "DPL",
+            GameLauncherName = "DPL",
+            GameLauncherVersion = "1.0.0",
+        };
+
+        if (!string.IsNullOrWhiteSpace(request.InstanceDirectory) &&
+            Directory.Exists(request.InstanceDirectory))
+        {
+            launchOption.Path = CreateInstancePath(request.InstanceDirectory);
+        }
+
+        if (request.ExtraJvmArguments is { Count: > 0 })
+        {
+            launchOption.ExtraJvmArguments = request.ExtraJvmArguments
+                .Select(argument => new MArgument(argument))
+                .ToArray();
+        }
+
+        using var process = await launcher
+            .BuildProcessAsync(versionName, launchOption, cancellationToken)
+            .ConfigureAwait(false);
+
+        var startInfo = process.StartInfo;
+        var arguments = startInfo.ArgumentList.Count > 0
+            ? string.Join(" ", startInfo.ArgumentList.Select(QuoteArgument))
+            : startInfo.Arguments ?? string.Empty;
+
+        return new LaunchCommandInfo(
+            startInfo.FileName ?? javaPath,
+            arguments,
+            string.IsNullOrWhiteSpace(startInfo.WorkingDirectory)
+                ? _gameDirectory
+                : startInfo.WorkingDirectory);
+    }
+
+    private static string QuoteArgument(string value)
+        => value.Length > 0 && value.Any(char.IsWhiteSpace)
+            ? "\"" + value.Replace("\"", "\\\"") + "\""
+            : value;
+
+    /// <inheritdoc />
     public async Task<string?> ResolveJavaPathAsync(
         string versionName,
         string? preferredPath,

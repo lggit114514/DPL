@@ -12,13 +12,11 @@ namespace DPL.Services;
 /// </summary>
 public sealed class AvaloniaMicrosoftLoginUi : IMicrosoftLoginUi
 {
-    private readonly Window _owner;
-
     /// <summary>
     /// 创建登录界面实现。
     /// </summary>
-    /// <param name="owner">主窗口，作为对话框的父窗口。</param>
-    public AvaloniaMicrosoftLoginUi(Window owner) => _owner = owner;
+    /// <param name="owner">主窗口（保留参数以兼容调用方，弹窗现在渲染在主窗口覆盖层里）。</param>
+    public AvaloniaMicrosoftLoginUi(Window owner) => _ = owner;
 
     /// <inheritdoc />
     public async Task<CodeFlowAuthorizationResult> WaitForAuthorizationAsync(
@@ -69,14 +67,7 @@ public sealed class AvaloniaMicrosoftLoginUi : IMicrosoftLoginUi
 
             var dialog = new MicrosoftLoginDialog(Validate, OpenLoginPage);
 
-            using var registration = cancellationToken.Register(() =>
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (dialog.IsVisible)
-                        dialog.Close(false);
-                }));
-
-            var confirmed = await dialog.ShowDialog<bool>(_owner);
+            var confirmed = await DialogService.ShowAsync<bool>(dialog, cancellationToken);
 
             if (!confirmed || !authorized)
             {

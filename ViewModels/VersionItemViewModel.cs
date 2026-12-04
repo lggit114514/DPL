@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Avalonia.Media;
 using DPL.Models;
+using DPL.Services;
 
 namespace DPL.ViewModels;
 
@@ -9,6 +10,8 @@ namespace DPL.ViewModels;
 /// </summary>
 public sealed class VersionItemViewModel : ViewModelBase
 {
+    private readonly Func<bool>? _canLaunchNow;
+    private readonly Func<bool>? _canOpenInstallNow;
     private bool _isInstalled;
     private bool _isBusy;
     private bool _isFavorite;
@@ -31,8 +34,12 @@ public sealed class VersionItemViewModel : ViewModelBase
         Action<VersionItemViewModel>? openFolderHandler = null,
         Func<VersionItemViewModel, Task>? openInstallHandler = null,
         Action<VersionItemViewModel>? toggleFavoriteHandler = null,
-        bool isFavorite = false)
+        bool isFavorite = false,
+        Func<bool>? canLaunchNow = null,
+        Func<bool>? canOpenInstallNow = null)
     {
+        _canLaunchNow = canLaunchNow;
+        _canOpenInstallNow = canOpenInstallNow;
         Name = info.Name;
         Kind = info.Kind;
         ReleaseTime = info.ReleaseTime;
@@ -41,10 +48,10 @@ public sealed class VersionItemViewModel : ViewModelBase
 
         TypeText = Kind switch
         {
-            GameVersionKind.Release => "正式版",
-            GameVersionKind.Snapshot => "快照",
-            GameVersionKind.Old => "远古版本",
-            _ => "自定义",
+            GameVersionKind.Release => Language.Get("Lang_MainWindowViewModel_015"),
+            GameVersionKind.Snapshot => Language.Get("Lang_MainWindowViewModel_016"),
+            GameVersionKind.Old => Language.Get("Lang_MainWindowViewModel_017"),
+            _ => Language.Get("Lang_SettingsView_010"),
         };
 
         CanInstall = installHandler is not null;
@@ -55,11 +62,13 @@ public sealed class VersionItemViewModel : ViewModelBase
         InstallCommand = new AsyncRelayCommand(
             _ => installHandler is null ? Task.CompletedTask : installHandler(this));
         LaunchCommand = new AsyncRelayCommand(
-            _ => launchHandler is null ? Task.CompletedTask : launchHandler(this));
+            _ => launchHandler is null ? Task.CompletedTask : launchHandler(this),
+            _ => IsLaunchEnabled);
         OpenFolderCommand = new RelayCommand(
             _ => openFolderHandler?.Invoke(this));
         OpenInstallCommand = new AsyncRelayCommand(
-            _ => openInstallHandler is null ? Task.CompletedTask : openInstallHandler(this));
+            _ => openInstallHandler is null ? Task.CompletedTask : openInstallHandler(this),
+            _ => IsOpenInstallEnabled);
         ToggleFavoriteCommand = new RelayCommand(
             _ => toggleFavoriteHandler?.Invoke(this),
             _ => toggleFavoriteHandler is not null);
@@ -120,7 +129,7 @@ public sealed class VersionItemViewModel : ViewModelBase
     }
 
     /// <summary>爱心按钮的提示文字。</summary>
-    public string FavoriteToolTip => IsFavorite ? "取消收藏" : "收藏此版本";
+    public string FavoriteToolTip => IsFavorite ? Language.Get("Lang_VersionItemViewModel_001") : Language.Get("Lang_VersionItemViewModel_002");
 
     /// <summary>该版本是否已安装到本地游戏目录。</summary>
     public bool IsInstalled
@@ -133,6 +142,7 @@ public sealed class VersionItemViewModel : ViewModelBase
                 OnPropertyChanged(nameof(InstallButtonVisible));
                 OnPropertyChanged(nameof(LaunchButtonVisible));
                 OnPropertyChanged(nameof(OpenFolderVisible));
+                NotifyLaunchAvailabilityChanged();
             }
         }
     }
@@ -153,12 +163,40 @@ public sealed class VersionItemViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _isBusy, value))
+            {
                 OnPropertyChanged(nameof(IsIdle));
+                NotifyLaunchAvailabilityChanged();
+            }
         }
     }
 
-    /// <summary>是否处于空闲状态（用于控制操作按钮是否可点击）。</summary>
+    /// <summary>是否处于空闲状态（该卡片自身没有任务）。</summary>
     public bool IsIdle => !IsBusy;
+
+    /// <summary>
+    /// 当前这张卡片能否启动。只由本卡片的 IsBusy/IsInstalled 和启动协调器
+    /// （同一时间只允许一个游戏进程）决定，不绑定外层的列表加载 IsBusy。
+    /// </summary>
+    public bool IsLaunchEnabled =>
+        CanLaunch &&
+        IsInstalled &&
+        !IsBusy &&
+        (_canLaunchNow?.Invoke() ?? true);
+
+    /// <summary>在线列表卡片当前能否进入安装页。</summary>
+    public bool IsOpenInstallEnabled =>
+        CanOpenInstall &&
+        !IsBusy &&
+        (_canOpenInstallNow?.Invoke() ?? true);
+
+    /// <summary>通知卡片刷新启动 / 安装按钮的可用状态。</summary>
+    public void NotifyLaunchAvailabilityChanged()
+    {
+        OnPropertyChanged(nameof(IsLaunchEnabled));
+        OnPropertyChanged(nameof(IsOpenInstallEnabled));
+        (LaunchCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        (OpenInstallCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+    }
 
     /// <summary>条目上的状态提示文字，例如“下载中…”。</summary>
     public string StatusText

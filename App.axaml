@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialIcons="using:Material.Icons.Avalonia"
              x:Class="DPL.App"
              RequestedThemeVariant="Dark">
 
@@ -9,6 +10,35 @@
   -->
   <Application.Resources>
     <ResourceDictionary>
+      <!-- 中文 UI 文案：所有界面文本集中在此，方便替换成其他语言 -->
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://DPL/Assets/Lang/zh-CN.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- 离线 / 正版液态玻璃切换器：跟随 RequestedThemeVariant，深色保留原玻璃观感，浅色去白雾并提高文字对比度 -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="AccountModeTintColor">#15FFFFFF</Color>
+          <Color x:Key="AccountModeSurfaceColor">#00000000</Color>
+          <Color x:Key="AccountModeThumbTintColor">#33FFFFFF</Color>
+          <Color x:Key="AccountModeThumbSurfaceColor">#00000000</Color>
+          <SolidColorBrush x:Key="AccountModeBorderBrush" Color="#66FFFFFF" />
+          <SolidColorBrush x:Key="AccountModeThumbBorderBrush" Color="#99FFFFFF" />
+          <SolidColorBrush x:Key="AccountModeTextBrush" Color="#96A4B7" />
+          <SolidColorBrush x:Key="AccountModeActiveTextBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="AccountModeTintColor">#08000000</Color>
+          <Color x:Key="AccountModeSurfaceColor">#00000000</Color>
+          <Color x:Key="AccountModeThumbTintColor">#08000000</Color>
+          <Color x:Key="AccountModeThumbSurfaceColor">#00000000</Color>
+          <SolidColorBrush x:Key="AccountModeBorderBrush" Color="#33000000" />
+          <SolidColorBrush x:Key="AccountModeThumbBorderBrush" Color="#33000000" />
+          <SolidColorBrush x:Key="AccountModeTextBrush" Color="#444444" />
+          <SolidColorBrush x:Key="AccountModeActiveTextBrush" Color="#000000" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
       <!-- 主题强调色：覆盖 Fluent 主题的强调色，让复选框、滑块、进度条等控件统一为 Minecraft 绿 -->
       <Color x:Key="SystemAccentColor">#4ADE80</Color>
       <Color x:Key="SystemAccentColorDark1">#3FCB73</Color>
@@ -53,6 +83,9 @@
       <SolidColorBrush x:Key="InfoBrush" Color="#7AA2F7" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#0A0D12" />
 
+      <!-- 账号头像阴影：随主题切换（深色更重、浅色更柔和） -->
+      <Color x:Key="AvatarShadowColor">#99000000</Color>
+
       <!-- 版本类型标签（正式版 / 快照 / 远古版本 / 未知），浅色主题由 ThemeManager 覆盖 -->
       <SolidColorBrush x:Key="VersionReleaseBackgroundBrush" Color="#1C3A2B" />
       <SolidColorBrush x:Key="VersionReleaseTextBrush" Color="#4ADE80" />
@@ -76,6 +109,7 @@
 
   <Application.Styles>
     <FluentTheme />
+    <materialIcons:MaterialIconStyles />
     <StyleInclude Source="avares://DPL/Styles/AppStyles.axaml" />
   </Application.Styles>
 </Application>

@@ -16,6 +16,15 @@ public sealed class LauncherSettings
     /// <summary>离线登录使用的玩家名称。</summary>
     public string PlayerName { get; set; } = "Steve";
 
+    /// <summary>离线账号的皮肤来源。</summary>
+    public OfflineSkinType OfflineSkinMode { get; set; } = OfflineSkinType.Steve;
+
+    /// <summary>“正版皮肤”模式使用的正版 ID。</summary>
+    public string OfflineSkinMojangId { get; set; } = string.Empty;
+
+    /// <summary>“自定义”模式复制到启动器缓存目录后的 PNG 绝对路径。</summary>
+    public string OfflineSkinCustomPath { get; set; } = string.Empty;
+
     /// <summary>自定义 Java 可执行文件路径；为空表示自动检测。</summary>
     public string JavaPath { get; set; } = string.Empty;
 
@@ -32,6 +41,9 @@ public sealed class LauncherSettings
 
     /// <summary>最大内存（单位 MB），对应 JVM 参数 -Xmx。</summary>
     public int MaxMemoryMb { get; set; } = 4096;
+
+    /// <summary>按版本覆盖的最大内存（单位 MB）；未配置的版本使用 <see cref="MaxMemoryMb"/>。</summary>
+    public Dictionary<string, int> VersionMemoryMb { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>下载线程数（1-32），用于多线程分片下载。</summary>
     public int DownloadThreadCount { get; set; } = 8;

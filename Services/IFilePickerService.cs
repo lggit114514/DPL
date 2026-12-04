@@ -17,4 +17,11 @@ public interface IFilePickerService
     /// </summary>
     /// <returns>选中的 Java 路径；用户取消时返回 null。</returns>
     Task<string?> PickJavaExecutableAsync();
+
+    /// <summary>
+    /// 选择任意文件（例如 .jar 模组）。
+    /// </summary>
+    /// <param name="title">对话框标题。</param>
+    /// <param name="patterns">文件匹配模式，例如 <c>*.jar</c>。</param>
+    Task<string?> PickFileAsync(string title, params string[] patterns);
 }

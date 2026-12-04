@@ -1,13 +1,19 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using DPL.Services;
 
 namespace DPL.Views;
 
 /// <summary>
-/// 整合包实例命名窗口：确认名称前由 ViewModel 校验非法字符与重名。
+/// 整合包实例命名卡片：确认名称前由 ViewModel 校验非法字符与重名。
 /// </summary>
-public partial class ModpackNameDialog : Window
+public partial class ModpackNameDialog : OverlayDialog
 {
+    /// <inheritdoc />
+    public override double DialogWidth => 460;
+
     private readonly Func<string, string?> _validate;
 
     /// <summary>供 XAML 设计器使用的无参构造函数。</summary>
@@ -30,12 +36,15 @@ public partial class ModpackNameDialog : Window
     }
 
     /// <inheritdoc />
-    protected override void OnOpened(EventArgs e)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        base.OnOpened(e);
+        base.OnAttachedToVisualTree(e);
 
-        NameBox.Focus();
-        NameBox.CaretIndex = NameBox.Text?.Length ?? 0;
+        Dispatcher.UIThread.Post(() =>
+        {
+            NameBox.Focus();
+            NameBox.CaretIndex = NameBox.Text?.Length ?? 0;
+        });
     }
 
     /// <summary>确认名称：校验通过后关闭窗口并返回名称。</summary>
@@ -50,7 +59,7 @@ public partial class ModpackNameDialog : Window
         }
         catch (Exception ex)
         {
-            error = $"校验实例名称失败：{ex.Message}";
+            error = Language.Format("Lang_ModpackNameDialog.axaml_001", ex.Message);
         }
 
         if (error is not null)
